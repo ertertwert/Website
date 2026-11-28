@@ -390,7 +390,7 @@ function makeColosseum() {
   rect(',', 2, 14, 26, 1);                // street in front of the shops
   rect('X', 14, 19, 2, 1);
 
-  building('arena',  'ARENA', 9, 1, 12, 4);    // the arena itself (its doors only open for a gatekeeper)
+  building('arena',  'COLOSSEUM', 9, 1, 12, 4);    // the arena itself (its doors only open for a gatekeeper)
   building('prizes', 'PRIZES',    3, 11);
   building('items',  'ITEMS',     9, 11);
   building('inn',    'INN',      22, 11);

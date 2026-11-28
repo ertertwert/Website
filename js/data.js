@@ -548,8 +548,10 @@ const statCap  = () => G.ngPlus ? 999 : 255;
 function maxStat(hero, key) {
   const boon = G.run ? G.run.mult[key] || 1 : 1;       // Endless Tower boons raise stats for that run only
   // Levels and boons stop at the cap (255, or 999 in New Game+). The permanent points won in the
-  // Endless Tower (hero.bonus) are added AFTER that, so they are the one way to go past it. MAX STATS CAPPED AT 999 NOW.
-  return Math.min(statCap(), Math.round(curve(hero.cls.base[key], hero.cls.max[key], hero.lvl) * boon));  // + (hero.bonus[key] || 0)
+  // Endless Tower, the Coral Deep, Mimics and Champion's Medals (hero.bonus) are added on top, but they
+  // stop at the same cap: MAX STATS ARE CAPPED AT 999 NOW. (To let them go past the cap again, move
+  // the "+ (hero.bonus[key] || 0)" to just after the closing bracket of Math.min.)
+  return Math.min(statCap(), Math.round(curve(hero.cls.base[key], hero.cls.max[key], hero.lvl) * boon) + (hero.bonus[key] || 0));
 }
 
 function makeHero(id) {
@@ -697,7 +699,7 @@ function makeEnemy(kind, lvl) {
 
 // Battle stats. These work for heroes AND enemies.
 const weaponOf = h => WEAPONS[h.cls.weapon][h.weapon];
-const boosted = (h, key) => Math.min(statCap() + (h.bonus[key] || 0), Math.round(maxStat(h, key) * (1 + h.buff[key] * BUFF_STEP)));   // stat with buffs (same cap, plus tower points)
+const boosted = (h, key) => Math.min(statCap(), Math.round(maxStat(h, key) * (1 + h.buff[key] * BUFF_STEP)));   // stat with buffs (same cap)
 const atkOf = u => u.isHero ? boosted(u, 'str') + weaponOf(u).atk : Math.round(u.str * u.debuff.str);
 const defOf = u => u.isHero ? boosted(u, 'def') + ARMORS[u.armor].def : Math.round(u.def * u.debuff.def);
 const magOf = u => u.isHero ? maxStat(u, 'mag') : u.mag;
