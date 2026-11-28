@@ -17,12 +17,12 @@ const arenaBP = (tier, wins) => wins * ARENA_TIERS[tier].bpWin + (wins >= ARENA_
 // ---------- the gatekeepers ----------
 function arenaKeeper(tier) {
   const t = ARENA_TIERS[tier], lvl = avgLevel();
-  const tooLow = lvl < t.minLvl, poor = G.gold < t.fee;
+  const tooLow = lvl < t.minLvl, poor = G.gold < t.fee, unsaved = !G.slot;   // (unsaved: this game has no save slot yet)
   UI.say(`GATEKEEPER: The ${t.name} trials. ${ARENA_FIGHTS} fights, no rest. ${t.fee} gold to enter` + (t.minLvl > 1 ? `, and only for fighters of LVL ${t.minLvl} or more.` : '.'), () => UI.openMenu({
     x: 60, y: 70, title: `${t.name.toUpperCase()} TRIALS   Gold: ${G.gold}`,
     items: [
-      { label: 'Enter', right: t.fee + 'G', disabled: tooLow || poor,
-        desc: tooLow ? `Your party must be LVL ${t.minLvl}. (It is LVL ${lvl}.)` : poor ? 'You do not have enough gold.'
+      { label: 'Enter', right: t.fee + 'G', disabled: tooLow || poor || unsaved,
+        desc: unsaved ? 'Save your game once first (pause menu). The Colosseum saves by itself after that.' : tooLow ? `Your party must be LVL ${t.minLvl}. (It is LVL ${lvl}.)` : poor ? 'You do not have enough gold.'
             : `Win all ${ARENA_FIGHTS}: ${arenaBP(tier, ARENA_FIGHTS)} BP. Lose a fight and you get nothing.`,
         pick: () => { UI.pop(); startBout(tier); } },
       { label: 'Rules', pick: () => UI.say([
@@ -30,16 +30,23 @@ function arenaKeeper(tier) {
           'Your own spells and items are allowed. There is no running away, and the fights give no EXP, gold or items.',
           `Every fight you win is worth ${t.bpWin} Battle Points, and beating all ${ARENA_FIGHTS} adds ${t.bpClear} more. After each fight you may withdraw and keep what you have earned.`,
           'But if the party falls, every point earned in that run is lost. Know when to bow out!',
-          'When it is over, win or lose, our healers put you back on your feet.']) },
+          'When it is over, win or lose, our healers put you back on your feet.',
+          'The game is saved by itself when you pay the fee and again when the run ends, so there is no taking a defeat back.']) },
       { label: 'Leave', pick: () => UI.pop() },
     ],
   }));
 }
 
 // ---------- the gauntlet ----------
+// NO TAKING IT BACK: the game saves itself (to the slot in use) when the fee is paid and again when the
+// run is over. Reloading in the middle of a run just means the fee is gone and nothing was won.
+function arenaAutoSave() {
+  if (G.slot && saveGame(G.slot)) showToast(`Saved to slot ${G.slot}.`);
+}
 function startBout(tier) {
   const t = ARENA_TIERS[tier];
   G.gold -= t.fee;
+  arenaAutoSave();                                    // the fee is spent for good
   G.bout = { tier, fight: 1, wins: 0 };
   Sfx.play('door');
   UI.say(['The great doors swing open. The crowd roars!', `${t.name} trials - fight 1 of ${ARENA_FIGHTS}.`], nextBoutFight);
@@ -99,11 +106,12 @@ function endBout(how) {
   a.best[b.tier] = Math.max(a.best[b.tier] || 0, b.wins);
   if (how === 'cleared') a.clears[b.tier] = (a.clears[b.tier] || 0) + 1;
   fullHeal();                                         // the Colosseum's healers see to everyone
+  arenaAutoSave();                                    // win, lose or withdraw: it is on the record
   Sfx.play(how === 'cleared' ? 'save' : 'inn');
   const first = how === 'cleared' ? `The ${t.name} champion falls! The whole Colosseum is on its feet, chanting your names!`
               : how === 'lost' ? `The party is carried out of the arena after ${b.wins} ${b.wins === 1 ? 'win' : 'wins'}.`
               : `The party bows out after ${b.wins} ${b.wins === 1 ? 'win' : 'wins'}.`;
-  const points = how === 'lost' ? `The ${arenaBP(b.tier, b.wins)} Battle Points you had earned are forfeit. (BP: ${a.bp})` : `You earn ${bp} Battle Points. (BP: ${a.bp})`;
+  const points = how === 'lost' && !b.wins ? `No Battle Points this time. (BP: ${a.bp})` : how === 'lost' ? `The ${arenaBP(b.tier, b.wins)} Battle Points you had earned are forfeit. (BP: ${a.bp})` : `You earn ${bp} Battle Points. (BP: ${a.bp})`;
   UI.say([first, points, 'The healers restore your HP and MP.']);
 }
 

@@ -50,7 +50,11 @@ addEventListener('keydown', e => {
   ctrlHeld = e.ctrlKey;
   if (e.ctrlKey && e.code === 'KeyS') { e.preventDefault(); if (!e.repeat) quickSave(); return; }   // Ctrl+S: quick save
   if (e.code === 'KeyM' && !e.repeat) toggleMute();
-  if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) toggleWorldMap(); return; }
+  if (e.code === 'Tab') {                                        // Tab: the world map; in battle it is a second favorite key (handy on a Steam Deck)
+    e.preventDefault();
+    if (!e.repeat) { if (mode === 'battle') Battle.favKey(); else toggleWorldMap(); }
+    return;
+  }
   if (!e.repeat && !e.ctrlKey && !e.altKey) {                    // display shortcuts
     if (e.code === 'KeyF') { if (mode === 'battle') Battle.favKey(); else if (!wentFull) toggleFullScreen(); }   // in battle F is the favorite key
     if (e.code === 'KeyC') toggleScanlines();
