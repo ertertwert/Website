@@ -913,7 +913,7 @@ function beginNewGame(difficulty) {
   UI.clear();
   mode = 'explore';
   UI.say(['ARTUROS, SORUTRA and RAYEN arrive in the town of Greenvale.',
-          'Arrow keys: move.  Z or Enter: talk / confirm.  X or Esc: menu / cancel. F sets a favorite ability in battle.',
+          'Arrow keys: move.  Z or Enter: talk / confirm.  X or Esc: menu / cancel. F or TAB: set favorite ability in battle.',
           'You can also use the mouse: left click to walk somewhere or choose, right click for the menu.',
           'Walk into a door to enter a shop. Leave through the south gate to find monsters.',
           'In battle, the words above a monster tell you what it will do next. Point at a monster to see its weakness.']);
