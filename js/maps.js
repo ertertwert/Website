@@ -390,7 +390,7 @@ function makeColosseum() {
   rect(',', 2, 14, 26, 1);                // street in front of the shops
   rect('X', 14, 19, 2, 1);
 
-  building('arena',  'COLOSSEUM', 9, 1, 12, 4);    // the arena itself (its doors only open for a gatekeeper)
+  building('arena',  'ARENA', 9, 1, 12, 4);    // the arena itself (its doors only open for a gatekeeper)
   building('prizes', 'PRIZES',    3, 11);
   building('items',  'ITEMS',     9, 11);
   building('inn',    'INN',      22, 11);
@@ -406,7 +406,7 @@ function makeColosseum() {
   ];
   for (const [text, x] of [['BRONZE', 9], ['SILVER', 12], ['GOLD', 17]]) map.labels.push({ text, x: x * TILE + 8, y: 5 * TILE + 5 });
   map.music = 'Colosseum';                // Colosseum1.mp3... (Town music if there are none)
-  map.title = 'Colosseum';
+  map.title = 'Arena';
   return map;
 }
 
