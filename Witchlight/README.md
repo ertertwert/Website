@@ -65,6 +65,7 @@ companions, saved games and two three-floor dungeons.
 - A console that Machine Lore can use: a `d` on the map and `d:{ name, machine:N, items:() => [] }` in the area's `loot`. Which enemies obey it: `machine:true` in `ENEMIES`.
 - Hard mode numbers: `HARD` at the top of `js/rules.js`. Hard mode and permadeath are picked on the first creation step and kept in `Game.hard` and `Game.permadeath`.
 - Which places fill up again, after how long, and what replaces what: `RESTOCK_AREAS`, `RESTOCK_DAYS` and `TOUGHER` in `js/worldmap.js`.
+- The CRT filter (C): the style rules marked CRT at the top of `index.html`. Scanline darkness, glow and corner shading are the numbers there; `setCrt` in `js/main.js` switches it.
 - How far the wheel zooms out: `ZOOM_OUT` in `js/engine.js` (used in places and on the world map).
 - The main quest: `js/story.js`. Someone who can be asked about the lamp gets `lampOption(reply, effect)` in their options in `js/town.js`; `markPlaces(...)` puts places on the map.
 - A big beast: `big:true` on the enemy in `js/data.js` draws it with `ashmawSprite` (`js/art.js`). `trophy:'talon'` gives a stack when it dies.

@@ -164,7 +164,7 @@ const Overlays = {
     dim(); frame(72, 6, 240, 200, 'u1');
     text('OPTIONS', 82, 13, 'b3'); textRight('ESC', 302, 13, 'c3');
     /* one row per option. Pointing at a row explains it at the bottom of the panel. */
-    let about = 'F TOGGLES FULLSCREEN AND V CHANGES THE SCREEN SIZE AT ANY TIME. CTRL+S QUICK SAVES.';
+    let about = 'F TOGGLES FULLSCREEN, V CHANGES THE SCREEN SIZE AND C THE CRT FILTER AT ANY TIME. CTRL+S QUICK SAVES.';
     const row = (label, y, choices, value, set, help) => {
       if (pointerIn(76, y - 2, 232, 15)){ rect(76, y - 2, 232, 15, 'u2'); about = help; }
       text(label, 82, y + 3, 'w');
@@ -172,23 +172,24 @@ const Overlays = {
       choices.forEach(([name, v], n) => { if (uiButton(150 + n * (w + (choices.length === 4 ? 2 : 4)), y, w, name, { hot: value === v })) set(v); });
     };
     const offOn = [['OFF', false], ['ON', true]], loud = [['OFF', 0], ['LOW', .33], ['MID', .66], ['HIGH', 1]];
-    row('LIGHT', 24, [['AUTO','auto'],['DAY','day'],['NIGHT','night']], Settings.light, v => { Settings.light = v; saveSettings(); },
+    row('LIGHT', 22, [['AUTO','auto'],['DAY','day'],['NIGHT','night']], Settings.light, v => { Settings.light = v; saveSettings(); },
       'AUTO FOLLOWS THE GAME CLOCK: DAY COLOURS UNTIL 19:00, THEN WITCHLIGHT.');
-    row('SPELL BLIGHT', 41, offOn, Settings.spellBlight, v => { Settings.spellBlight = v; saveSettings(); },
+    row('SPELL BLIGHT', 38, offOn, Settings.spellBlight, v => { Settings.spellBlight = v; saveSettings(); },
       'HARDER. EVERY SPELL LEAVES BLIGHT IN THE CASTER, AND EACH ' + BLIGHT_PER_HP + ' BLIGHT COSTS 1 MAX HEALTH.');
     /* hard mode and permadeath are chosen when a game is started and cannot be changed afterwards */
-    if (pointerIn(76, 56, 232, 15)){ rect(76, 56, 232, 15, 'u2'); about = 'HARD MODE AND PERMADEATH ARE CHOSEN WHEN YOU START A NEW GAME. THEY CANNOT BE CHANGED AFTERWARDS.'; }
-    text('THIS GAME', 82, 61, 'w');
-    text(!playing ? 'CHOSEN AT NEW GAME' : (Game.hard ? 'HARD' : 'NORMAL') + (Game.permadeath ? ', PERMADEATH' : ', DEATH NOT PERMANENT'), 150, 61, playing && (Game.hard || Game.permadeath) ? 'h3' : 'c3');
-    row('FULLSCREEN', 75, offOn, isFullscreen(), v => setFullscreen(v), 'FILL THE WHOLE SCREEN. F TOGGLES IT AT ANY TIME. HOLD ESC TO LEAVE.');       // main.js
-    if (pointerIn(76, 90, 232, 15)){ rect(76, 90, 232, 15, 'u2'); about = 'V CHANGES THE SIZE AT ANY TIME. WHOLE-NUMBER SIZES KEEP THE PIXELS CRISP.'; }
-    text('SCREEN SIZE', 82, 95, 'w');
-    if (uiButton(150, 92, 146, sizeLabel())) nextSize();
-    row('SOUND', 109, loud, Settings.sound, v => { Settings.sound = v; saveSettings(); playSound('hit'); }, 'HOW LOUD THE SOUND EFFECTS ARE.');
-    row('MUSIC', 126, loud, Settings.music, v => { Settings.music = v; saveSettings(); },
+    if (pointerIn(76, 52, 232, 15)){ rect(76, 52, 232, 15, 'u2'); about = 'HARD MODE AND PERMADEATH ARE CHOSEN WHEN YOU START A NEW GAME. THEY CANNOT BE CHANGED AFTERWARDS.'; }
+    text('THIS GAME', 82, 57, 'w');
+    text(!playing ? 'CHOSEN AT NEW GAME' : (Game.hard ? 'HARD' : 'NORMAL') + (Game.permadeath ? ', PERMADEATH' : ', DEATH NOT PERMANENT'), 150, 57, playing && (Game.hard || Game.permadeath) ? 'h3' : 'c3');
+    row('FULLSCREEN', 68, offOn, isFullscreen(), v => setFullscreen(v), 'FILL THE WHOLE SCREEN. F TOGGLES IT AT ANY TIME. HOLD ESC TO LEAVE.');       // main.js
+    if (pointerIn(76, 82, 232, 15)){ rect(76, 82, 232, 15, 'u2'); about = 'V CHANGES THE SIZE AT ANY TIME. WHOLE-NUMBER SIZES KEEP THE PIXELS CRISP.'; }
+    text('SCREEN SIZE', 82, 87, 'w');
+    if (uiButton(150, 84, 146, sizeLabel())) nextSize();
+    row('CRT FILTER', 100, offOn, Settings.crt, v => setCrt(v), 'MAKES THE GAME LOOK LIKE AN OLD GLASS SCREEN: SCANLINES, A SOFT GLOW AND DARK CORNERS. C TOGGLES IT AT ANY TIME.');       // main.js
+    row('SOUND', 116, loud, Settings.sound, v => { Settings.sound = v; saveSettings(); playSound('hit'); }, 'HOW LOUD THE SOUND EFFECTS ARE.');
+    row('MUSIC', 132, loud, Settings.music, v => { Settings.music = v; saveSettings(); },
       'HOW LOUD THE MUSIC IS. MUSIC PLAYS FROM YOUR OWN MP3 FILES IN THE MUSIC FOLDER: SEE THE NOTES AT THE TOP OF MUSIC.JS.');
-    rect(82, 146, 220, 1, 'u3');
-    wrap(about, 54).slice(0, 3).forEach((l, n) => text(l, 82, 152 + n * 7, 'c3'));
+    rect(82, 150, 220, 1, 'u3');
+    wrap(about, 54).slice(0, 3).forEach((l, n) => text(l, 82, 156 + n * 7, 'c3'));
     if (uiButton(82, 186, 62, 'SAVE / LOAD', { hint:'SAVED GAMES. CTRL+S QUICK SAVES.' })) openSaves();       // save.js
     /* leaving throws away anything not saved, so the button asks twice */
     if (playing && uiButton(148, 186, 76, Options.sure ? 'SURE? NOT SAVED' : 'EXIT TO TITLE', { hot: Options.sure })){

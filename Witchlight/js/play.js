@@ -316,7 +316,7 @@ function drawTopBar(w, hover){
   if (uiButton(120, 3, 40, 'QUESTS', { hint:'JOURNAL: YOUR QUESTS (J OR Q)' })) App.overlay = 'journal';
   if (uiButton(162, 3, 36, 'CRAFT', { hint:'CRAFTING: MAKE THINGS FROM MATERIALS (K)' })) App.overlay = 'craft';
   if (uiButton(264, 3, 34, 'PACK', { hint:'PACK: WHAT YOU CARRY AND WEAR (I)' })) App.overlay = 'pack';
-  if (uiButton(300, 3, 36, 'SHEET', { hint:'CHARACTER SHEET (C OR TAB)' })) App.overlay = 'sheet';
+  if (uiButton(300, 3, 36, 'SHEET', { hint:'CHARACTER SHEET (TAB)' })) App.overlay = 'sheet';
   if (uiButton(338, 3, 42, 'OPTIONS')) App.overlay = 'options';
 }
 

@@ -11,7 +11,7 @@ const View = { fill:false, escLocked:false, toast:null, toastUntil:0, askedOnce:
 const isFullscreen = () => !!document.fullscreenElement || View.fill;
 /* The biggest whole-number scale that fits the space we have. */
 function roomFor(){
-  const w = View.fill ? window.innerWidth : canvas.parentElement.clientWidth, h = window.innerHeight - (View.fill ? 0 : 56);
+  const w = View.fill ? window.innerWidth : canvas.parentElement.parentElement.clientWidth, h = window.innerHeight - (View.fill ? 0 : 56);
   return { w, h, whole: Math.max(1, Math.floor(Math.min(w / SCREEN_W, h / SCREEN_H))) };
 }
 /* Whole-number scales keep every game pixel square and crisp. "Stretch"
@@ -22,7 +22,13 @@ function fitCanvas(){
   if (Settings.size === 'stretch') scale = Math.min(room.w / SCREEN_W, room.h / SCREEN_H);
   else if (Settings.size !== 'fit') scale = Math.min(Settings.size, room.whole);
   canvas.style.width = room.w < SCREEN_W ? '100%' : Math.floor(SCREEN_W * scale) + 'px';
+  canvas.parentElement.style.width = room.w < SCREEN_W ? '100%' : '';
+  /* the CRT filter needs to know how big one game pixel is on your screen (see the style rules in index.html) */
+  document.body.style.setProperty('--px', canvas.getBoundingClientRect().width / SCREEN_W + 'px');
 }
+/* C: the CRT filter. It is all style rules in index.html, switched by one class on the page. */
+function setCrt(on){ Settings.crt = on; saveSettings(); document.body.classList.toggle('crt', on); }
+document.body.classList.toggle('crt', Settings.crt);
 function sizeLabel(){
   const width = Math.round(canvas.getBoundingClientRect().width);
   const name = Settings.size === 'fit' ? 'BEST FIT' : Settings.size === 'stretch' ? 'STRETCH' : Settings.size + 'X';
@@ -91,13 +97,14 @@ addEventListener('keydown', e => {
   if (!typingName && !e.repeat){
     if (e.key.toLowerCase() === 'f'){ View.askedOnce = true; toggleFullscreen(); return; }
     if (e.key.toLowerCase() === 'v'){ nextSize(); return; }
+    if (e.key.toLowerCase() === 'c'){ setCrt(!Settings.crt); toast(Settings.crt ? 'CRT FILTER ON (C)' : 'CRT FILTER OFF (C)'); return; }
   }
   firstGesture();
   Input.keys.push(e.key);
   if (e.key === ' ' || e.key === 'Backspace' || e.key === 'Tab' || e.key.startsWith('Arrow')) e.preventDefault();
 });
 
-const HOTKEYS = { c:'sheet', tab:'sheet', i:'pack', j:'journal', q:'journal', k:'craft' };
+const HOTKEYS = { tab:'sheet', i:'pack', j:'journal', q:'journal', k:'craft' };
 let lastTime = performance.now();
 function frameLoop(now){
   const dt = Math.min(50, now - lastTime); lastTime = now;
@@ -123,7 +130,7 @@ function frameLoop(now){
      (Inside the pack it is the item menu, or closes the pack when not on an item.) */
   if (inGame && !wasOpen && !App.overlay && Input.rightClick) App.overlay = 'pack';
   else if (wasOpen && wasOpen !== 'pack' && App.overlay === wasOpen && Input.rightClick) App.overlay = null;      // any other menu: right click closes it
-  /* C opens the character sheet, I the pack, J the journal and K crafting; the same key closes it again. */
+  /* Tab opens the character sheet, I the pack, J the journal and K crafting; the same key closes it again. */
   if (inGame) for (const key of Input.keys){
     const panel = HOTKEYS[key.toLowerCase()];
     if (panel && !['loot', 'options', 'levelup', 'talk', 'shop', 'saves', 'train', 'stash', 'vision'].includes(wasOpen)) App.overlay = wasOpen === panel ? null : panel;

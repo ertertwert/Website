@@ -560,7 +560,7 @@ Screens.worldmap = function(){
   if (uiButton(X[1], 178, 42, 'CAMP', { disabled: !idle, hint:'CAMP ' + CAMP_HOURS + 'H: FULL FOCUS, HALF HEALTH, -' + CAMP_BLIGHT + ' BLIGHT. AMBUSH RISK ' + campDanger(ch) + '%, MORE EACH NIGHT HERE.' })) makeCamp();
   if (uiButton(X[2], 178, 42, 'LEVEL UP', { disabled: !idle || !canLevel, hot: idle && !!canLevel, hint: canLevel ? 'SPEND YOUR LEVEL GAINS (L)' : 'NOTHING TO SPEND YET' })) openLevelUp();
   if (uiButton(X[0], 192, 42, 'PACK', { disabled: !idle, hint:'PACK (I)' })) App.overlay = 'pack';
-  if (uiButton(X[1], 192, 42, 'SHEET', { disabled: !idle, hint:'CHARACTER SHEET (C OR TAB)' })) App.overlay = 'sheet';
+  if (uiButton(X[1], 192, 42, 'SHEET', { disabled: !idle, hint:'CHARACTER SHEET (TAB)' })) App.overlay = 'sheet';
   if (uiButton(X[2], 192, 42, 'OPTIONS')) App.overlay = 'options';
   const under = terrainAt(Game.pos.x, Game.pos.y);
   text(here ? 'AT ' + here.name : under.name + ' - ' + hoursText(travelMinutes(ch, under)) + ' A STEP', 255, 208, 'c4');
