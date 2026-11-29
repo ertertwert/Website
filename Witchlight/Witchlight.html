@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Witchlight</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500&display=swap">
+<style>
+/* Layout: the game canvas alone on a dark stage, one line of help under it. Single dark look by choice. */
+:root{
+  color-scheme: dark;
+  --stage:#0c0a14; --ink:#dcdcf0; --dim:#8a84a0; --line:#2e2c48; --witch:#c05cff;
+  --display:"Pixelify Sans","Courier New",monospace;
+}
+html,body{height:100%}
+body{background:var(--stage);color:var(--ink);font-family:var(--display);font-size:15px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  box-sizing:border-box}
+.stage{width:100%;display:flex;justify-content:center;min-width:0}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;max-width:100%;background:#07060f;
+  outline:1px solid var(--line);touch-action:manipulation}
+.help{margin:0;color:var(--dim);text-align:center;max-width:70ch;line-height:1.4}
+.help b{color:var(--witch);font-weight:500}
+/* fullscreen, or the fill-the-window fallback: nothing but the game */
+body.fill{padding:0;gap:0}
+body.fill .help{display:none}
+body.fill canvas{outline:none}
+</style>
+
+<div class="stage"><canvas id="game" width="384" height="216" aria-label="Witchlight, an isometric turn-based game"></canvas></div>
+<p class="help"><b>Click</b> a tile to walk, an enemy to attack. Follow a road to its end to reach the world map. <b>Space</b> ends your turn. <b>C</b> or <b>Tab</b> character sheet, <b>I</b> pack, <b>J</b> or <b>Q</b> journal, <b>K</b> crafting, <b>L</b> level up, <b>1-3</b> spells, <b>Esc</b> options, <b>right click</b> pack or close a menu, <b>WASD</b> or <b>arrows</b> look around, <b>mouse wheel</b> zooms out and back, <b>M</b> shows the whole world map, <b>Ctrl+S</b> quick save, music from your own files in <b>music/</b>, <b>F</b> fullscreen, <b>V</b> screen size.</p>
+
+<script src="js/palette.js"></script>
+<script src="js/data.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/art.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/map.js"></script>
+<script src="js/places.js"></script>
+<script src="js/depths.js"></script>
+<script src="js/far.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/panels.js"></script>
+<script src="js/inventory.js"></script>
+<script src="js/title.js"></script>
+<script src="js/creation.js"></script>
+<script src="js/play.js"></script>
+<script src="js/worldmap.js"></script>
+<script src="js/quests.js"></script>
+<script src="js/story.js"></script>
+<script src="js/crafting.js"></script>
+<script src="js/party.js"></script>
+<script src="js/town.js"></script>
+<script src="js/home.js"></script>
+<script src="js/save.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/music.js"></script>
+<script src="js/main.js"></script>
+
+</body></html>
