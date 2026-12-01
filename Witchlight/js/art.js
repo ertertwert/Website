@@ -244,7 +244,8 @@ function lookOf(ch){
   return { armour: ch.armour.look, head: ch.head.look, weapon: ch.weapons[ch.active].def.look, skin: ch.skin, hair: ch.hair };
 }
 
-/* ---------- ash hound (faces left) ---------- */
+/* ---------- ash hound (faces left) ----------
+   Only the picture. Its colours, and every other enemy, are in beasts.js. */
 const HOUND = [
 "..kk................kk..",
 ".kAAk..............kAk..",
@@ -260,26 +261,10 @@ const HOUND = [
 "....kaAk.......kaAk.....",
 "....kaak.......kaak.....",
 "....kkkk.......kkkk....."];
-/* The same beast in other colours: soaked in witchlight, built of rusted iron, or grown from glass. */
-const HOUND_TINTS = {
-  ash:   {k:'k',A:'c2',a:'c1',E:'h3',h:'h2',w:'w'},
-  blight:{k:'k',A:'m1',a:'u3',E:'m3',h:'m2',w:'m3'},
-  rust:  {k:'k',A:'r3',a:'r1',E:'m2',h:'c3',w:'c4'},
-  glass: {k:'k',A:'m3',a:'m2',E:'h3',h:'w',w:'w'},
-  ember: {k:'k',A:'r2',a:'r1',E:'b3',h:'r4',w:'h3'},
-  maw:   {k:'k',A:'a3',a:'a1',E:'h3',h:'h2',w:'w'},
-  brood: {k:'k',A:'r2',a:'r1',E:'m3',h:'m2',w:'w'}
-};
-const houndSprite = (frame = 0, tint = 'ash') => bake('hound' + frame + (tint || 'ash'), 26, 16, 12, 13, 0, 0, () => {
-  sprite(HOUND, HOUND_TINTS[tint || 'ash'], -12, -13);
-  if (frame === 1) liftLeg(4, 5, 10, 13);
-  if (frame === 2) liftLeg(14, 6, 10, 13);
-});
 const shadowSprite = () => bake('shadow', 20, 10, 10, 5, 0, 0, () => drawShadow(0, 0, 7, 3));
 
 /* ---------- ashmaw (faces left): the big beast of the far wilds ----------
-   Horned, spined and nearly twice the size of a hound. Uses the same colour letters as the hound,
-   so HOUND_TINTS recolours it too ('maw' for an ashmaw, 'brood' for the brood mother). */
+   Horned, spined and nearly twice the size of a hound. Coloured in beasts.js. */
 const ASHMAW = [
 "...............k....k....k..............",
 "..............khk..khk..khk.............",
@@ -304,11 +289,6 @@ const ASHMAW = [
 "......kaAAAAAk...........kaAAAAAk.......",
 "......kwAwAwAk...........kwAwAwAk.......",
 "......kwkwkwkk...........kwkwkwkk......."];
-const ashmawSprite = (frame = 0, tint = 'maw') => bake('ashmaw' + frame + tint, 40, 23, 20, 22, 0, 0, () => {
-  sprite(ASHMAW, HOUND_TINTS[tint], -20, -22);
-  if (frame === 1) liftLeg(6, 8, 16, 22);
-  if (frame === 2) liftLeg(25, 9, 16, 22);
-});
 const bigShadowSprite = () => bake('shadowBig', 36, 16, 18, 8, 0, 0, () => drawShadow(0, 0, 14, 5));
 
 /* Where a road leaves the map: a brass ring with arrowheads. */

@@ -30,7 +30,7 @@ const SKILLS = [
   {id:'kindling', name:'KINDLING',      group:'MAGIC',   main:'INT', second:'PER', what:'FIRE, LIGHTNING, FORCE',     spell:'cinderBolt'},
   {id:'mending',  name:'MENDING',       group:'MAGIC',   main:'INT', second:'END', what:'HEALING AND WARDS',          spell:'knitFlesh'},
   {id:'whisper',  name:'WHISPERING',    group:'MAGIC',   main:'CHA', second:'LCK', what:'MIND AND SPIRIT MAGIC',      spell:'dread'},
-  {id:'tinker',   name:'TINKERING',     group:'CRAFT',   main:'INT', second:'AGI', what:'REPAIR AND CRAFT GEAR'},
+  {id:'tinker',   name:'TINKERING',     group:'CRAFT',   main:'INT', second:'AGI', what:'CRAFT, SALVAGE, TUNE GEAR'},
   {id:'machine',  name:'MACHINE LORE',  group:'CRAFT',   main:'INT', second:'PER', what:'TERMINALS AND ROBOTS'},
   {id:'medicine', name:'MEDICINE',      group:'CRAFT',   main:'INT', second:'PER', what:'HEAL WITH SUPPLIES'},
   {id:'survival', name:'SURVIVAL',      group:'CRAFT',   main:'END', second:'PER', what:'FORAGE, TRAVEL, TRACK'},
@@ -131,20 +131,57 @@ const STACKS = {
   ledger:   {name:'CARAVAN LEDGER', weight:0.3, icon:'ledger', quest:true, about:'THE BOOK OF A CARAVAN THAT NEVER ARRIVED.'},
   lampShard:{name:'LAMP SHARD', weight:0.5, icon:'shard', quest:true, about:'A CURVED PIECE OF GLASS THAT GLOWS LIKE A WITCHLAMP WITH NO LAMP AROUND IT. IT IS WARM, AND IT PULLS GENTLY SOUTH-EAST.'},
   talon:    {name:'ASHMAW TALON', weight:1, icon:'knife', about:'A CLAW AS LONG AS YOUR FOREARM. PROOF YOU KILLED AN ASHMAW. TRADERS PAY WELL FOR IT.'},
-  toolRoll: {name:'TOOL ROLL',   weight:1,    icon:'pouch',   about:'PLIERS, FILES AND WIRE FOR TINKERING. NO USE YET.'},
-  lockpicks:{name:'LOCKPICKS',   weight:0.2,  icon:'pouch',   about:'FOR LOCKS + TRAPS. NO LOCKS IN THIS RUIN YET.'},
+  toolRoll: {name:'TOOL ROLL',   weight:1,    icon:'pouch',   about:'PLIERS, FILES AND WIRE. NEEDED TO CRAFT WITH METAL, TO SALVAGE GEAR FOR PARTS AND TO TUNE A WEAPON.'},
+  lockpicks:{name:'LOCKPICKS',   weight:0.2,  icon:'pouch',   about:'NEEDED TO PICK A LOCK. A BADLY FAILED ATTEMPT SNAPS ONE.'},
   coin:     {name:'COIN',        weight:0,    icon:'coin',    about:'STAMPED SCRAP THAT PASSES FOR MONEY. SPEND IT IN TOWN.'}
 };
 
-/* kind: 'attack' rolls to hit like a weapon. 'mind' rolls skill + 20 - Ward.
-   'heal' always works on yourself. */
+/* Spells. Nobody starts with one. Each has a hero level and a skill value it needs; you learn it the
+   next time you level up after you have both (learnSpells in rules.js). All numbers are (guess).
+   kind: 'attack' rolls to hit like a weapon, using the school's skill.
+           push:n   a hit throws the target n tiles back
+           chain:n  it jumps to up to n more enemies within 3 tiles of the target
+           area:r   it also hits every enemy within r tiles of the target
+         'heal'   always works, on yourself. cure:n also eases n Blight.
+         'ward'   always works, on yourself: +armour to physical and burn for some turns.
+         'mind'   rolls skill + 20 - the target's Ward, and lays a condition on it:
+           frightened  it runs and cannot attack     stunned  it loses its turn
+           turned      it attacks its own side (bosses cannot be turned)
+           area:r      every enemy within r tiles of the target must resist too */
 const SPELLS = {
-  cinderBolt:{name:'CINDER BOLT', school:'kindling', kind:'attack', ap:4, focus:4, range:8, dmg:[8,14], type:'burn', acc:15,
+  /* ----- Kindling: fire, lightning, force ----- */
+  cinderBolt:{name:'CINDER BOLT', school:'kindling', level:2, skill:40, kind:'attack', ap:4, focus:4, range:8, dmg:[8,14], type:'burn', acc:15,
               about:'A BOLT OF FIRE. 8-14 BURN DAMAGE, RANGE 8. ROLLS TO HIT WITH KINDLING.'},
-  knitFlesh: {name:'KNIT FLESH',  school:'mending',  kind:'heal',   ap:4, focus:5, range:1, heal:[8,14],
+  forceShove:{name:'FORCE SHOVE', school:'kindling', level:5, skill:60, kind:'attack', ap:3, focus:5, range:5, dmg:[6,10], type:'physical', acc:20, push:2,
+              about:'A HAMMER OF AIR. 6-10 PHYSICAL DAMAGE, AND A HIT THROWS THE TARGET 2 TILES BACK. RANGE 5.'},
+  chainLightning:{name:'CHAIN LIGHTNING', school:'kindling', level:9, skill:85, kind:'attack', ap:5, focus:9, range:8, dmg:[10,16], type:'burn', acc:15, chain:2,
+              about:'10-16 BURN DAMAGE, THEN IT JUMPS TO UP TO 2 MORE ENEMIES WITHIN 3 TILES. EACH JUMP ROLLS TO HIT. RANGE 8.'},
+  firestorm: {name:'FIRESTORM',   school:'kindling', level:14, skill:115, kind:'attack', ap:6, focus:14, range:7, dmg:[16,26], type:'burn', acc:15, area:1,
+              about:'16-26 BURN DAMAGE TO THE TARGET AND EVERY ENEMY NEXT TO IT. EACH ROLLS TO BE HIT. RANGE 7.'},
+  /* ----- Mending: healing and wards ----- */
+  knitFlesh: {name:'KNIT FLESH',  school:'mending',  level:2, skill:40, kind:'heal',   ap:4, focus:5, range:1, heal:[8,14],
               about:'HEALS YOU FOR 8-14, PLUS 1 PER 10 MENDING. ALWAYS WORKS. FREE OF AP OUTSIDE A FIGHT.'},
-  dread:     {name:'DREAD',       school:'whisper',  kind:'mind',   ap:4, focus:5, range:6, condition:'frightened', turns:2,
-              about:'FRIGHTENS ONE ENEMY FOR 2 TURNS: IT RUNS AND CANNOT ATTACK. RANGE 6. WHISPERING + 20 - ITS WARD.'}
+  wardSkin:  {name:'WARD SKIN',   school:'mending',  level:5, skill:60, kind:'ward',   ap:3, focus:6, range:1, armour:4, turns:3,
+              about:'YOUR SKIN TURNS BLOWS AND FLAME: +4 PHYSICAL AND BURN ARMOUR FOR 3 TURNS. ONLY IN A FIGHT.'},
+  purge:     {name:'PURGE',       school:'mending',  level:8, skill:80, kind:'heal',   ap:4, focus:12, range:1, heal:[4,8], cure:1,
+              about:'DRAWS 1 BLIGHT OUT OF YOU AND HEALS 4-8. COSTS A LOT OF FOCUS. ALWAYS WORKS.'},
+  renewal:   {name:'RENEWAL',     school:'mending',  level:13, skill:110, kind:'heal', ap:4, focus:12, range:1, heal:[24,36],
+              about:'HEALS YOU FOR 24-36, PLUS 1 PER 10 MENDING. ALWAYS WORKS.'},
+  /* ----- Whispering: mind and spirit ----- */
+  dread:     {name:'DREAD',       school:'whisper',  level:2, skill:40, kind:'mind',   ap:4, focus:5, range:6, condition:'frightened', turns:2,
+              about:'FRIGHTENS ONE ENEMY FOR 2 TURNS: IT RUNS AND CANNOT ATTACK. RANGE 6. WHISPERING + 20 - ITS WARD.'},
+  daze:      {name:'DAZE',        school:'whisper',  level:5, skill:60, kind:'mind',   ap:3, focus:6, range:6, condition:'stunned', turns:1,
+              about:'ONE ENEMY LOSES ITS NEXT TURN. RANGE 6. WHISPERING + 20 - ITS WARD.'},
+  beguile:   {name:'BEGUILE',     school:'whisper',  level:9, skill:85, kind:'mind',   ap:5, focus:10, range:6, condition:'turned', turns:2,
+              about:'ONE ENEMY FIGHTS ITS OWN SIDE FOR 2 TURNS. BOSSES CANNOT BE TURNED. RANGE 6. WHISPERING + 20 - ITS WARD.'},
+  terror:    {name:'TERROR',      school:'whisper',  level:14, skill:115, kind:'mind', ap:6, focus:14, range:6, condition:'frightened', turns:2, area:2,
+              about:'DREAD ON THE TARGET AND EVERY ENEMY WITHIN 2 TILES OF IT. EACH MUST RESIST. RANGE 6.'}
+};
+/* What the screen calls each condition, and what the log says when it lands. */
+const CONDITIONS = {
+  frightened:{ tag:'FEAR',   says:'IS FRIGHTENED' },
+  stunned:   { tag:'DAZED',  says:'IS DAZED' },
+  turned:    { tag:'TURNED', says:'TURNS ON ITS OWN' }
 };
 
 /* Each origin gives +10 to two skills and the starting gear.
@@ -193,108 +230,100 @@ const PERKS = [
 const PERK_BY_ID = Object.fromEntries(PERKS.map(p => [p.id, p]));
 
 const ENEMIES = {
-  ashHound:{name:'ASH HOUND', hp:25, ap:8, evasion:12, armour:{physical:0, burn:0}, ward:10,
+  ashHound:{art:'ashHound', name:'ASH HOUND', hp:25, ap:8, evasion:12, armour:{physical:0, burn:0}, ward:10,
     AGI:7, PER:6, LCK:3,
     notice:7,                       // (guess) tiles at which it spots you
     attack:{name:'BITE', skill:50, ap:3, dmg:[4,8], type:'physical', acc:15, crit:3, range:1},
     hound:true, xp:40},             // (guess)
-  /* Everything below is (guess). look: drawn from the hero's layers instead of the hound picture.
-     tone: skin colours for things that are not people. dies: how the log says it ends. */
-  blightHound:{name:'BLIGHT HOUND', hp:34, ap:8, evasion:14, armour:{physical:1, burn:0}, ward:20,
-    AGI:7, PER:6, LCK:3, notice:7, hound:true, tint:'blight',
+  /* Everything below is (guess). art: which picture it is drawn with (ENEMY_ART in beasts.js; every enemy has its own).
+     dies: how the log says it ends. */
+  blightHound:{art:'blightHound', name:'BLIGHT HOUND', hp:34, ap:8, evasion:14, armour:{physical:1, burn:0}, ward:20,
+    AGI:7, PER:6, LCK:3, notice:7, hound:true,
     attack:{name:'BITE', skill:58, ap:3, dmg:[5,10], type:'physical', acc:15, crit:4, range:1, blight:1},     // its bite leaves Blight unless you resist
     xp:60},
-  reaver:{name:'REAVER', hp:34, ap:7, evasion:10, armour:{physical:2, burn:1}, ward:0,
+  reaver:{art:'reaver', name:'REAVER', hp:34, ap:7, evasion:10, armour:{physical:2, burn:1}, ward:0,
     AGI:5, PER:5, LCK:3, notice:5, reaver:true, dies:'FALLS IN THE DUST.',
-    look:{armour:'leathers', head:'hood', weapon:'club', skin:1, hair:0},
     attack:{name:'CLUB', skill:55, ap:4, dmg:[6,11], type:'physical', acc:10, crit:3, range:1},
     xp:60},
-  reaverGun:{name:'REAVER GUNNER', hp:26, ap:7, evasion:12, armour:{physical:1, burn:0}, ward:0,
+  reaverGun:{art:'reaverGun', name:'REAVER GUNNER', hp:26, ap:7, evasion:12, armour:{physical:1, burn:0}, ward:0,
     AGI:6, PER:6, LCK:3, notice:6, reaver:true, dies:'FALLS IN THE DUST.',
-    look:{armour:'clothes', head:'hat', weapon:'revolver', skin:0, hair:1},
     attack:{name:'REVOLVER', skill:55, ap:4, dmg:[6,12], type:'physical', acc:15, crit:3, range:7},
     xp:70},
-  wight:{name:'CINDER WIGHT', hp:45, ap:6, evasion:6, armour:{physical:3, burn:6}, ward:30,
+  wight:{art:'wight', name:'CINDER WIGHT', hp:45, ap:6, evasion:6, armour:{physical:3, burn:6}, ward:30,
     AGI:4, PER:5, LCK:2, notice:5, dies:'COMES APART IN A SIGH OF ASH.',
-    look:{armour:'coat', head:'hood', weapon:'none', skin:0, hair:3, tone:['m3','m2']},
     attack:{name:'BURNING TOUCH', skill:60, ap:3, dmg:[6,12], type:'burn', acc:15, crit:3, range:1},
     xp:90},
-  sentry:{name:'RUST SENTRY', hp:38, ap:6, evasion:6, armour:{physical:5, burn:1}, ward:50,
+  sentry:{art:'sentry', name:'RUST SENTRY', hp:38, ap:6, evasion:6, armour:{physical:5, burn:1}, ward:50,
     AGI:4, PER:6, LCK:2, notice:6, machine:true, dies:'LOCKS UP AND TOPPLES.',
-    look:{armour:'plate', head:'helm', weapon:'arc', skin:0, hair:3, tone:['c3','c1']},
     attack:{name:'ARC BOLT', skill:55, ap:4, dmg:[7,12], type:'burn', acc:15, crit:3, range:8},
     xp:90},
-  /* tint: which colours the hound picture is drawn in (HOUND_TINTS in art.js). noHide: nothing worth skinning.
+  /* hound: a beast on four legs (it growls, and can be skinned). noHide: nothing worth skinning.
      machine: an old-world console can order it to stand down (useConsole in play.js). boss: it only loses half its health. */
-  rustHound:{name:'RUST HOUND', hp:32, ap:7, evasion:8, armour:{physical:3, burn:1}, ward:40,
-    AGI:6, PER:6, LCK:2, notice:6, hound:true, noHide:true, machine:true, tint:'rust', dies:'SEIZES UP AND FALLS APART.',
+  rustHound:{art:'rustHound', name:'RUST HOUND', hp:32, ap:7, evasion:8, armour:{physical:3, burn:1}, ward:40,
+    AGI:6, PER:6, LCK:2, notice:6, hound:true, noHide:true, machine:true, dies:'SEIZES UP AND FALLS APART.',
     attack:{name:'IRON BITE', skill:58, ap:3, dmg:[6,11], type:'physical', acc:15, crit:3, range:1},
     xp:75},
-  glassStalker:{name:'GLASS STALKER', hp:28, ap:9, evasion:20, armour:{physical:0, burn:3}, ward:20,
-    AGI:9, PER:7, LCK:4, notice:8, hound:true, noHide:true, tint:'glass', dies:'SHATTERS INTO SINGING SPLINTERS.',
+  glassStalker:{art:'glassStalker', name:'GLASS STALKER', hp:28, ap:9, evasion:20, armour:{physical:0, burn:3}, ward:20,
+    AGI:9, PER:7, LCK:4, notice:8, hound:true, noHide:true, dies:'SHATTERS INTO SINGING SPLINTERS.',
     attack:{name:'GLASS FANGS', skill:62, ap:3, dmg:[6,12], type:'physical', acc:15, crit:6, range:1, blight:1},
     xp:95},
-  boneWarden:{name:'BONE WARDEN', hp:42, ap:7, evasion:10, armour:{physical:3, burn:0}, ward:30,
+  boneWarden:{art:'boneWarden', name:'BONE WARDEN', hp:42, ap:7, evasion:10, armour:{physical:3, burn:0}, ward:30,
     AGI:5, PER:5, LCK:2, notice:5, dies:'CLATTERS APART.',
-    look:{armour:'clothes', head:'helm', weapon:'knife', skin:0, hair:3, tone:['w','c4']},
     attack:{name:'GRAVE BLADE', skill:62, ap:3, dmg:[7,12], type:'physical', acc:15, crit:5, range:1},
     xp:100},
-  reaverBrute:{name:'REAVER BRUTE', hp:55, ap:6, evasion:6, armour:{physical:4, burn:1}, ward:0,
+  reaverBrute:{art:'reaverBrute', name:'REAVER BRUTE', hp:55, ap:6, evasion:6, armour:{physical:4, burn:1}, ward:0,
     AGI:4, PER:4, LCK:3, notice:5, reaver:true, dies:'GOES DOWN LIKE A FELLED TREE.',
-    look:{armour:'plate', head:'helm', weapon:'club', skin:2, hair:0},
     attack:{name:'MAUL', skill:60, ap:4, dmg:[10,17], type:'physical', acc:5, crit:4, range:1},
     xp:110},
   /* ----- the three bosses ----- */
-  reaverChief:{name:'REAVER CHIEF', hp:80, ap:8, evasion:14, armour:{physical:4, burn:1}, ward:10,
+  reaverChief:{art:'reaverChief', name:'REAVER CHIEF', hp:80, ap:8, evasion:14, armour:{physical:4, burn:1}, ward:10,
     AGI:6, PER:7, LCK:5, notice:7, reaver:true, boss:true, dies:'DIES CURSING YOUR NAME.',
-    look:{armour:'plate', head:'hat', weapon:'rifle', skin:1, hair:1},
     attack:{name:'CARBINE', skill:70, ap:4, dmg:[9,16], type:'physical', acc:20, crit:6, range:9},
     xp:250},
-  hollowKing:{name:'HOLLOW KING', hp:100, ap:7, evasion:10, armour:{physical:4, burn:6}, ward:50,
+  hollowKing:{art:'hollowKing', name:'HOLLOW KING', hp:100, ap:7, evasion:10, armour:{physical:4, burn:6}, ward:50,
     AGI:5, PER:6, LCK:4, notice:7, boss:true, dies:'KNEELS, AND IS ONLY ASH IN A CROWN.',
-    look:{armour:'plate', head:'helm', weapon:'knife', skin:0, hair:3, tone:['m3','m1']},
     attack:{name:'BURNING BLADE', skill:72, ap:3, dmg:[9,16], type:'burn', acc:20, crit:6, range:1},
     xp:350},
-  forgeHulk:{name:'FORGE HULK', hp:120, ap:6, evasion:2, armour:{physical:7, burn:4}, ward:60,
+  forgeHulk:{art:'forgeHulk', name:'FORGE HULK', hp:120, ap:6, evasion:2, armour:{physical:7, burn:4}, ward:60,
     AGI:3, PER:5, LCK:2, notice:6, machine:true, boss:true, dies:'GRINDS TO A HALT, VENTING STEAM.',
-    look:{armour:'plate', head:'helm', weapon:'club', skin:0, hair:3, tone:['r3','r1']},
     attack:{name:'FORGE HAMMER', skill:68, ap:4, dmg:[12,20], type:'physical', acc:10, crit:4, range:1},
     xp:350},
   /* ----- beyond the Reach (far.js). Everything out here is meant to be dangerous. -----
-     big: drawn with the large beast picture (ashmawSprite in art.js). trophy: a stack you cut from it when it dies. */
-  cinderStalker:{name:'CINDER STALKER', hp:48, ap:9, evasion:18, armour:{physical:2, burn:5}, ward:20,
-    AGI:8, PER:7, LCK:4, notice:8, hound:true, noHide:true, tint:'ember', dies:'BURNS OUT FROM THE INSIDE.',
+     big: a very large beast. trophy: a stack you cut from it when it dies. */
+  cinderStalker:{art:'cinderStalker', name:'CINDER STALKER', hp:48, ap:9, evasion:18, armour:{physical:2, burn:5}, ward:20,
+    AGI:8, PER:7, LCK:4, notice:8, hound:true, noHide:true, dies:'BURNS OUT FROM THE INSIDE.',
     attack:{name:'CINDER FANGS', skill:70, ap:3, dmg:[9,15], type:'burn', acc:15, crit:5, range:1},
     xp:140},
-  choirWight:{name:'CHOIR WIGHT', hp:60, ap:7, evasion:10, armour:{physical:3, burn:4}, ward:50,
+  choirWight:{art:'choirWight', name:'CHOIR WIGHT', hp:60, ap:7, evasion:10, armour:{physical:3, burn:4}, ward:50,
     AGI:5, PER:6, LCK:3, notice:6, dies:'RINGS ONCE, AND SHATTERS.',
-    look:{armour:'coat', head:'hood', weapon:'none', skin:0, hair:3, tone:['w','m2']},
     attack:{name:'A PIERCING NOTE', skill:72, ap:4, dmg:[9,15], type:'burn', acc:15, crit:4, range:7, blight:1},
     xp:150},
-  tideSentry:{name:'TIDE SENTRY', hp:62, ap:7, evasion:8, armour:{physical:6, burn:3}, ward:50,
+  tideSentry:{art:'tideSentry', name:'TIDE SENTRY', hp:62, ap:7, evasion:8, armour:{physical:6, burn:3}, ward:50,
     AGI:5, PER:7, LCK:2, notice:7, machine:true, dies:'LOCKS UP AND TOPPLES.',
-    look:{armour:'plate', head:'helm', weapon:'arc', skin:0, hair:3, tone:['b2','b1']},
     attack:{name:'TIDE BOLT', skill:70, ap:4, dmg:[10,16], type:'burn', acc:15, crit:4, range:9},
     xp:150},
   /* The ashmaw: a mini-boss wherever you meet one. Two bites a turn, and each can take a quarter of your health. */
-  ashmaw:{name:'ASHMAW', hp:150, ap:8, evasion:8, armour:{physical:6, burn:3}, ward:40,
-    AGI:6, PER:7, LCK:4, notice:8, hound:true, noHide:true, big:true, tint:'maw', trophy:'talon', dies:'CRASHES DOWN AND DOES NOT MOVE AGAIN.',
+  ashmaw:{art:'ashmaw', name:'ASHMAW', hp:150, ap:8, evasion:8, armour:{physical:6, burn:3}, ward:40,
+    AGI:6, PER:7, LCK:4, notice:8, hound:true, noHide:true, big:true, trophy:'talon', dies:'CRASHES DOWN AND DOES NOT MOVE AGAIN.',
     attack:{name:'REND', skill:80, ap:3, dmg:[14,24], type:'physical', acc:15, crit:8, range:1},
     xp:350},
-  broodMother:{name:'BROOD MOTHER', hp:220, ap:8, evasion:6, armour:{physical:7, burn:4}, ward:50,
-    AGI:5, PER:7, LCK:4, notice:8, hound:true, noHide:true, big:true, boss:true, tint:'brood', trophy:'talon', dies:'FALLS ACROSS HER NEST WITH A SOUND LIKE A WALL COMING DOWN.',
+  broodMother:{art:'broodMother', name:'BROOD MOTHER', hp:220, ap:8, evasion:6, armour:{physical:7, burn:4}, ward:50,
+    AGI:5, PER:7, LCK:4, notice:8, hound:true, noHide:true, big:true, boss:true, trophy:'talon', dies:'FALLS ACROSS HER NEST WITH A SOUND LIKE A WALL COMING DOWN.',
     attack:{name:'REND', skill:85, ap:3, dmg:[16,26], type:'physical', acc:15, crit:8, range:1},
     xp:600},
-  tideWarden:{name:'TIDE WARDEN', hp:170, ap:7, evasion:6, armour:{physical:8, burn:5}, ward:60,
+  tideWarden:{art:'tideWarden', name:'TIDE WARDEN', hp:170, ap:7, evasion:6, armour:{physical:8, burn:5}, ward:60,
     AGI:4, PER:8, LCK:3, notice:8, machine:true, boss:true, dies:'SALUTES, AND GOES DARK.',
-    look:{armour:'plate', head:'helm', weapon:'rifle', skin:0, hair:3, tone:['m2','m1']},
     attack:{name:'TIDE LANCE', skill:78, ap:4, dmg:[13,21], type:'burn', acc:20, crit:5, range:10},
     xp:500},
-  cantor:{name:'THE CANTOR', hp:150, ap:7, evasion:12, armour:{physical:4, burn:6}, ward:70,
+  cantor:{art:'cantor', name:'THE CANTOR', hp:150, ap:7, evasion:12, armour:{physical:4, burn:6}, ward:70,
     AGI:6, PER:7, LCK:5, notice:8, boss:true, dies:'LETS THE NOTE GO AT LAST.',
-    look:{armour:'coat', head:'hood', weapon:'none', skin:0, hair:3, tone:['m3','m2']},
     attack:{name:'THE LAST NOTE', skill:80, ap:4, dmg:[12,20], type:'burn', acc:20, crit:6, range:8, blight:1},
-    xp:500}
+    xp:500},
+  /* The last enemy of the main quest. It is not on any map: ending.js calls it up when you make your choice at the lamp. */
+  unlit:{art:'unlit', name:'UNLIT', hp:260, ap:8, evasion:12, armour:{physical:6, burn:6}, ward:60,
+    AGI:6, PER:8, LCK:5, notice:14, boss:true, dies:'COMES APART LIKE SMOKE IN A WIND, AND THE VALLEY IS ONLY A VALLEY AGAIN.',
+    attack:{name:'COLD HAND', skill:85, ap:4, dmg:[14,22], type:'burn', acc:20, crit:6, range:7, blight:1},
+    xp:800}
 };
 /* Which letter in an area's object grid stands for which enemy. Lower-case letters and digits only:
    capital letters are kept for the people in towns. */

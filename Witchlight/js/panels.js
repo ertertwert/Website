@@ -17,6 +17,8 @@ function derivedLines(d){
     ['INITIATIVE', d.initiative, 'AGILITY + PERCEPTION, PLUS A ROLL OF 1 TO 10 WHEN A FIGHT STARTS. HIGHEST ACTS FIRST.'],
     ['SKILL PTS', d.skillPoints, '5 + INTELLIGENCE, GAINED EVERY LEVEL.']];
 }
+const Sheet = { scroll:0, drag:null };      // scroll: how far the third column has been scrolled, in pixels. drag: set while its scroll bar is held
+const SHEET_VIEW = 126, SHEET_STEP = 16;    // the height of its window, and how far one notch of the wheel moves it
 /* The character sheet's three columns, with its top-left corner at (x, y).
    Returns the description of the stat or skill under the pointer, if any. */
 function drawSheetBody(ch, x, y){
@@ -39,33 +41,56 @@ function drawSheetBody(ch, x, y){
   SKILLS.forEach((s, n) => {
     const tagged = ch.tags.includes(s.id);
     row(x2, y + 9 + n*8, 72, s.name + ': ' + s.what + '. STARTS AT 15 + 3 X ' + STATS[s.main].name + ' + ' + STATS[s.second].name + '.'
-      + (tagged ? ' TAGGED: +' + TAG_BONUS + ', GROWS TWICE AS FAST.' : '') + (s.spell ? ' FIRST SPELL: ' + SPELLS[s.spell].name + '.' : ''));
+      + (tagged ? ' TAGGED: +' + TAG_BONUS + ', GROWS TWICE AS FAST.' : '') + (s.spell ? nextSpellText(ch, s.id) : ''));
     text(s.name, x2, y + 9 + n*8, tagged ? 'b3' : 'c4');
     textRight(ch.skills[s.id] + (tagged ? '*' : ' '), x2 + 72, y + 9 + n*8, tagged ? 'b3' : 'w');
   });
 
-  const x3 = x + 176; let yy = y;
+  /* The third column can grow longer than the panel (spells, perks), so it is a list that scrolls.
+     First gather its lines, then draw the ones in view. The mouse wheel moves it, and so does dragging the bar beside it. */
+  const x3 = x + 176, list = [];                 // list: { text, colour, about (hover text), gap (space above) }
   const section = (title, lines, colour = 'c4') => {
-    text(title, x3, yy, 'b3'); yy += 9;
-    for (const line of lines) for (const part of wrap(line, 22)){ text(part, x3, yy, colour); yy += 8; }
-    yy += 4;
+    list.push({ text:title, colour:'b3', gap: list.length ? 5 : 0 });
+    for (const line of lines){
+      const l = typeof line === 'string' ? { text:line } : line;
+      for (const part of wrap(l.text, 22)) list.push({ text:part, colour:l.colour || colour, about:l.about });
+    }
   };
   section('ORIGIN', [ch.origin.name]);
   section('WEAPONS', ch.weapons.map(inst => itemName({ kind:'weapon', inst })));
   section('WORN', ch.head === HEADS.none ? [ch.armour.name] : [ch.armour.name, ch.head.name]);
-  if (ch.spells.length){
-    text('SPELLS', x3, yy, 'b3'); yy += 9;
-    for (const s of ch.spells){ row(x3, yy, 86, s.name + ': ' + s.about + ' ' + s.ap + ' AP, ' + s.focus + ' FOCUS.'); text(s.name, x3, yy, 'm2'); yy += 8; }
-    yy += 4;
-  } else section('SPELLS', ['NONE'], 'c3');
+  if (ch.spells.length) section('SPELLS', ch.spells.map(s => ({ text:s.name, colour:'m2', about:s.name + ': ' + s.about + ' ' + s.ap + ' AP, ' + s.focus + ' FOCUS.' })));
+  else section('SPELLS', ['NONE'], 'c3');
   /* perks, or the first few things in the pack when there are none yet */
-  if (ch.perks.length){
-    text('PERKS', x3, yy, 'b3'); yy += 9;
-    const step = yy + ch.perks.length * 8 > 180 ? 6 : 8;                 // a long list of perks closes up so it still fits
-    for (const id of ch.perks){ const p = PERK_BY_ID[id]; row(x3, yy, 86, p.name + ': ' + p.about); text(p.name, x3, yy, p.level ? 'm2' : 'c4'); yy += step; }
-  } else {
+  if (ch.perks.length) section('PERKS', ch.perks.map(id => { const p = PERK_BY_ID[id]; return { text:p.name, colour:p.level ? 'm2' : 'c4', about:p.name + ': ' + p.about }; }));
+  else {
     const carried = packItems(ch).map(itemName);
     section('IN THE PACK', !carried.length ? ['NOTHING'] : carried.length > 3 ? [...carried.slice(0, 2), '+' + (carried.length - 2) + ' MORE (I)'] : carried, 'c4');
+  }
+  const total = list.reduce((sum, l) => sum + 8 + (l.gap || 0), 0), most = Math.max(0, total - SHEET_VIEW);
+  Sheet.scroll = clamp(Sheet.scroll + Input.wheel * SHEET_STEP, 0, most);
+  c.save(); c.beginPath(); c.rect(x3 - 2, y - 2, 96, SHEET_VIEW + 2); c.clip();              // nothing is drawn outside the window
+  let yy = y - Sheet.scroll;
+  for (const l of list){
+    yy += l.gap || 0;
+    if (yy > y - 10 && yy < y + SHEET_VIEW){
+      if (l.about && yy >= y - 2 && yy + 6 <= y + SHEET_VIEW) row(x3, yy, 86, l.about);
+      text(l.text, x3, yy, l.colour);
+    }
+    yy += 8;
+  }
+  c.restore();
+  if (most){                                     // the scroll bar: a track, and a thumb as long as the share of the list you can see
+    const top = y - 2, thumb = Math.max(10, Math.round(SHEET_VIEW * SHEET_VIEW / total)), room = SHEET_VIEW - thumb;
+    let at = Math.round(room * Sheet.scroll / most);
+    /* dragging: press on the thumb and move, or press anywhere on the track to bring the thumb there.
+       Sheet.drag remembers where on the thumb you took hold, so it does not jump under the pointer. */
+    const over = pointerIn(x3 + 88, top, 8, SHEET_VIEW);
+    if (over) Input.cursor = 'pointer';
+    if (over && Input.click) Sheet.drag = Input.y >= top + at && Input.y < top + at + thumb ? Input.y - (top + at) : thumb / 2;
+    if (!Input.down) Sheet.drag = null;
+    if (Sheet.drag != null){ at = clamp(Math.round(Input.y - Sheet.drag - top), 0, room); Sheet.scroll = Math.round(most * at / room); }
+    rect(x3 + 90, top, 3, SHEET_VIEW, 'u3'); rect(x3 + 90, top + at, 3, thumb, over || Sheet.drag != null ? 'b3' : 'b2');
   }
   return tip;
 }
@@ -119,10 +144,10 @@ const Overlays = {
     dim(); frame(62, 8, 260, 190, 'u1');
     text('LEVEL ' + ch.level, 70, 14, 'b3');
     textRight('POINTS LEFT: ' + ch.pointsToSpend, 314, 14, ch.pointsToSpend ? 'm2' : 'c3');
-    let about = 'A RAISE IS +1, OR +2 IF TAGGED (*). THE COST IN POINTS GROWS WITH THE SKILL.';
+    let about = 'A RAISE IS +1, OR +2 IF TAGGED (*). THE COST IN POINTS GROWS WITH THE SKILL.', spellLine = null;      // spellLine: shown at the bottom while pointing at a magic skill
     SKILLS.forEach((s, n) => {
       const y = 33 + n*10, tagged = ch.tags.includes(s.id), paid = LevelUp.spent[s.id] || (LevelUp.spent[s.id] = []), spent = paid.length, v = ch.skills[s.id], cost = skillCost(v);
-      if (pointerIn(66, y - 2, 252, 10)){ rect(66, y - 2, 252, 10, 'u2'); about = s.name + ': ' + s.what + '. ' + STATS[s.main].name + ' AND ' + STATS[s.second].name + '.'; }
+      if (pointerIn(66, y - 2, 252, 10)){ rect(66, y - 2, 252, 10, 'u2'); about = s.name + ': ' + s.what + '. ' + STATS[s.main].name + ' AND ' + STATS[s.second].name + '.'; if (s.spell){ const next = nextSpell(ch, s.id); spellLine = next ? 'NEXT SPELL: ' + next.name + ' AT LEVEL ' + next.level + ' WITH ' + s.name + ' ' + next.skill + '.' : 'YOU KNOW EVERY ' + s.name + ' SPELL.'; } }
       text(s.name + (tagged ? ' *' : ''), 70, y, tagged ? 'b3' : 'w');
       text(s.group, 142, y, 'u3');
       textRight(v, 222, y, spent ? 'm3' : 'w');
@@ -134,7 +159,7 @@ const Overlays = {
       ch.skills[s.id] = Math.min(SKILL_MAX, LevelUp.base[s.id] + paid.length * skillStep(ch, s.id));
     });
     wrap(about, 62).slice(0, 1).forEach(l => text(l, 70, 23, 'c3'));
-    if (ch.pointsToSpend) text('UNSPENT POINTS ARE KEPT FOR LATER.', 70, 187, 'c3');
+    if (spellLine) text(spellLine, 70, 187, 'm2'); else if (ch.pointsToSpend) text('UNSPENT POINTS ARE KEPT FOR LATER.', 70, 187, 'c3');
     if (uiButton(270, 183, 44, ch.perksToPick ? 'NEXT' : 'DONE', { hot: !ch.pointsToSpend })) App.overlay = ch.perksToPick ? 'perk' : null;
   },
   /* Choosing a perk at every third level. */
@@ -179,7 +204,7 @@ const Overlays = {
     /* hard mode and permadeath are chosen when a game is started and cannot be changed afterwards */
     if (pointerIn(76, 52, 232, 15)){ rect(76, 52, 232, 15, 'u2'); about = 'HARD MODE AND PERMADEATH ARE CHOSEN WHEN YOU START A NEW GAME. THEY CANNOT BE CHANGED AFTERWARDS.'; }
     text('THIS GAME', 82, 57, 'w');
-    text(!playing ? 'CHOSEN AT NEW GAME' : (Game.hard ? 'HARD' : 'NORMAL') + (Game.permadeath ? ', PERMADEATH' : ', DEATH NOT PERMANENT'), 150, 57, playing && (Game.hard || Game.permadeath) ? 'h3' : 'c3');
+    text(!playing ? 'CHOSEN AT NEW GAME' : (Game.hard ? 'HARD' : 'NORMAL') + (Game.permadeath ? ', PERMADEATH' : ', DEATH NOT PERMANENT') + (Game.plus ? ', PLUS ' + Game.plus : ''), 150, 57, playing && (Game.hard || Game.permadeath) ? 'h3' : 'c3');
     row('FULLSCREEN', 68, offOn, isFullscreen(), v => setFullscreen(v), 'FILL THE WHOLE SCREEN. F TOGGLES IT AT ANY TIME. HOLD ESC TO LEAVE.');       // main.js
     if (pointerIn(76, 82, 232, 15)){ rect(76, 82, 232, 15, 'u2'); about = 'V CHANGES THE SIZE AT ANY TIME. WHOLE-NUMBER SIZES KEEP THE PIXELS CRISP.'; }
     text('SCREEN SIZE', 82, 87, 'w');

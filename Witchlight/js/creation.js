@@ -126,7 +126,7 @@ function stepOrigin(b){
 function stepSkills(b){
   text('TAG THREE SKILLS: +' + TAG_BONUS + ' NOW, AND THEY GROW TWICE AS FAST.', 108, 26, 'c3');
   textRight('TAGS LEFT: ' + (3 - b.tags.length), 372, 34, b.tags.length < 3 ? 'm2' : 'c3');
-  text('A TAGGED MAGIC SKILL TEACHES ITS FIRST SPELL.', 108, 34, 'c3');
+  text('SPELLS ARE LEARNED AS YOU LEVEL: THE FIRST AT LEVEL 2 WITH 40 IN ITS SKILL.', 108, 34, 'c3');
   const skills = startingSkills(b);
   SKILLS.forEach((s, n) => {
     const y = 43 + n*10, tagged = b.tags.includes(s.id), hover = pointerIn(104, y - 2, 272, 10);
@@ -135,7 +135,7 @@ function stepSkills(b){
     text(s.name, 120, y, tagged ? 'b3' : 'w');
     textRight(skills[s.id], 190, y, tagged ? 'b3' : 'w');
     text(s.group, 198, y, 'u3');
-    text(s.what + (s.spell ? '. SPELL: ' + SPELLS[s.spell].name : ''), 232, y, s.spell && tagged ? 'm2' : 'c3');
+    text(s.what + (s.spell ? '. SPELLS' : ''), 232, y, s.spell && tagged ? 'm2' : 'c3');
     if (hover){
       Input.cursor = 'pointer';
       if (Input.click){ if (tagged) b.tags = b.tags.filter(id => id !== s.id); else if (b.tags.length < 3) b.tags.push(s.id); }

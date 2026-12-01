@@ -26,10 +26,12 @@ function newWorld(ch, area, clock, arrive){
       world.objects[j].push(type);
       if (type) world.statics.push({ i, j, type, code: ch2 });
       const loot = area.loot && (area.loot[ch2 + '@' + i + ',' + j] || area.loot[ch2]);
-      if (loot) world.containers.push({ i, j, code:ch2, name:loot.name, items:thinPurse(loot.items()), lock:loot.lock || 0, machine:loot.machine || 0 });
+      if (loot) world.containers.push({ i, j, code:ch2, name:loot.name, items:thinPurse(loot.items()), lock:loot.lock || 0, trap:loot.trap || 0, machine:loot.machine || 0 });
       if (ch2 === 'H') world.entry = { i, j };
       if (type && type.stairs) world.stairs[ch2] = { i, j };
-      if (ENEMY_CODES[ch2]) world.enemies.push(newEnemy(ENEMIES[ENEMY_CODES[ch2]], i, j));
+      /* enemies: the shared letters in ENEMY_CODES, or letters of the area's own (area.foes, used on the Grey Shore) */
+      const foe = (area.foes && area.foes[ch2]) || ENEMY_CODES[ch2];
+      if (foe) world.enemies.push(newEnemy(ENEMIES[foe], i, j));
       if (area.people && area.people[ch2]){ world.npcs.push(newNpc(area.people[ch2], i, j)); world.homes[area.people[ch2]] = { i, j }; }          // town.js
     }
   }
@@ -45,10 +47,17 @@ function placeHero(world, ch, arrive){
   placeAllies(world);                // party.js: companions arrive beside you; also fills world.actors
 }
 function newEnemy(def, i, j){
-  const hard = Game.hard, hp = hard ? Math.round(def.hp * HARD.enemyHp) : def.hp;           // rules.js: hard mode toughens every enemy
+  const hard = Game.hard, plus = Game.plus || 0;                // rules.js: hard mode and new game plus both toughen every enemy
+  const hp = Math.round(def.hp * (hard ? HARD.enemyHp : 1) * (1 + PLUS.hp * plus) + PLUS.hpFlat * plus);
+  const grow = n => Math.round(n * (1 + PLUS.dmg * plus) + PLUS.dmgFlat * plus);
   return { kind:'enemy', def, name:def.name, i, j, x:i, y:j, facing:-1,
-    hp, maxHp:hp, ap:0, maxAp:def.ap, evasion:def.evasion + (hard ? HARD.enemyEvasion : 0), guard:0, skill:def.attack.skill + (hard ? HARD.enemySkill : 0),
-    armour:def.armour, ward:def.ward, luckyDodge:def.LCK, conditions:{}, alive:true, shake:0 };
+    hp, maxHp:hp, ap:0, maxAp:def.ap, guard:0,
+    evasion:def.evasion + (hard ? HARD.enemyEvasion : 0) + PLUS.evasion * plus,
+    skill:def.attack.skill + (hard ? HARD.enemySkill : 0) + PLUS.skill * plus,
+    dmg:def.attack.dmg.map(grow),                                 // the damage of its blows, lowest and highest
+    xp:Math.round(def.xp * (1 + PLUS.xp * plus)),                 // what it is worth
+    armour:{ physical:def.armour.physical + PLUS.armour * plus, burn:def.armour.burn + PLUS.armour * plus },
+    ward:def.ward, luckyDodge:def.LCK, conditions:{}, alive:true, shake:0 };
 }
 
 function say(world, text, colour = 'w'){ world.log.push({ text, colour }); if (world.log.length > 40) world.log.shift(); }
@@ -111,6 +120,14 @@ async function heroWalk(world, path){
   if (leaving) leaveArea();
   if (stairs) takeStairs(world, stairs);          // worldmap.js
 }
+/* Sneak's other use: strike an enemy that has not noticed you. (guess) */
+const AMBUSH_HIT = 20, ambushCrit = hero => Math.min(75, Math.floor(hero.skills.sneak / 2));
+async function heroAmbush(world, target){
+  if (world.busy || world.mode !== 'explore') return;
+  world.busy = true;
+  await startCombat(world, false, target);
+  world.busy = false;
+}
 const PACK_RANGE = 4;             // (guess) hounds this close to an alerted one join its fight
 /* Sneak shortens how far away an enemy notices you: one tile for every 40 points, never below 2. (guess) */
 const noticeRange = (world, e) => Math.max(2, e.def.notice - Math.floor(world.hero.skills.sneak / 40));
@@ -118,11 +135,12 @@ const notices = (world, e) => tileDist(e, world.hero) <= noticeRange(world, e) &
 function enemyNotices(world){ return world.enemies.some(e => e.alive && notices(world, e)); }
 
 /* ---------- turn order ---------- */
-async function startCombat(world, everyone){
-  world.mode = 'combat'; world.round = 1; world.casting = null; world.windUsed = false;
+/* ambushed: an enemy the hero has crept up on (heroAmbush, below). The hero then acts first. */
+async function startCombat(world, everyone, ambushed){
+  world.mode = 'combat'; world.round = 1; world.casting = null; world.windUsed = false; world.ambush = !!ambushed;
   /* Only hounds that have noticed you, and any packmates close to them, join.
      Others elsewhere on the map stay where they are for a later fight. */
-  const alert = world.enemies.filter(e => e.alive && (everyone || notices(world, e)));
+  const alert = world.enemies.filter(e => e.alive && (everyone || e === ambushed || notices(world, e)));
   const pack = world.enemies.filter(e => e.alive && alert.some(a => tileDist(a, e) <= PACK_RANGE));
   settleAllies(world);
   const fighters = [world.hero, ...world.allies.filter(a => a.alive), ...pack];
@@ -134,9 +152,10 @@ async function startCombat(world, everyone){
   /* Highest initiative first. Ties go to higher Luck, then to the player. */
   const luck = a => a.kind === 'hero' ? a.stats.LCK : a.def.LCK;
   fighters.sort((a, b) => b.init - a.init || luck(b) - luck(a) || (a.kind === 'hero' ? -1 : 1));
+  if (ambushed){ fighters.splice(fighters.indexOf(world.hero), 1); fighters.unshift(world.hero); }
   world.order = fighters; world.turnIndex = -1;
   playSound(pack.every(e => e.def.hound) ? 'growl' : 'alarm');
-  say(world, (pack.every(e => e.def.big) ? 'IT HAS SEEN YOU, AND IT IS HUNGRY.' : pack.every(e => e.def.hound) ? 'THE HOUNDS HAVE YOUR SCENT.' : 'YOU HAVE BEEN SEEN.') + ' INITIATIVE: ' + fighters.map(a => (a.kind === 'hero' ? 'YOU' : a.kind === 'ally' ? a.name.split(' ')[0] : a.name.split(' ').pop()) + ' ' + a.init).join(', ') + '.', 'h3');
+  say(world, (ambushed ? 'AMBUSH! THEY HAVE NOT SEEN YOU. YOU ACT FIRST, AND YOUR FIRST BLOW HAS +' + AMBUSH_HIT + ' TO HIT AND +' + ambushCrit(world.hero) + '% CRITICAL.' : pack.every(e => e.def.big) ? 'IT HAS SEEN YOU, AND IT IS HUNGRY.' : pack.every(e => e.def.hound) ? 'THE HOUNDS HAVE YOUR SCENT.' : 'YOU HAVE BEEN SEEN.') + ' INITIATIVE: ' + fighters.map(a => (a.kind === 'hero' ? 'YOU' : a.kind === 'ally' ? a.name.split(' ')[0] : a.name.split(' ').pop()) + ' ' + a.init).join(', ') + '.', 'h3');
   await wait(500);
   await nextTurn(world);
 }
@@ -149,6 +168,7 @@ async function nextTurn(world){
     if (!actor.alive) continue;
     world.turn = actor; world.look.x = world.look.y = 0;
     actor.ap = actor.maxAp; actor.guard = 0;
+    if (actor.conditions.stunned){ say(world, 'THE ' + actor.name + ' IS DAZED AND LOSES ITS TURN.', 'm2'); await wait(350); endOfTurn(actor); continue; }      // the Daze spell
     if (actor.kind === 'hero'){
       if (world.round > 1) actor.focus = Math.min(actor.maxFocus, actor.focus + actor.focusRegen);
       return;                                        // wait for the player
@@ -165,7 +185,7 @@ function endOfTurn(actor){
 }
 async function heroEndTurn(world){
   if (world.busy || world.turn !== world.hero) return;
-  world.busy = true; world.casting = null;
+  world.busy = true; world.casting = null; world.ambush = false;
   const hero = world.hero;
   if (hero.ap > 0) say(world, 'YOU HOLD ' + hero.ap + ' AP BACK: +' + Math.min(20, 4 * hero.ap) + ' EVASION.', 'c4');
   endOfTurn(hero);
@@ -182,15 +202,18 @@ function checkEnd(world){
     world.anySaves = anySaves(); return;
   }
   if (world.order.every(a => a.kind !== 'enemy' || !a.alive)){
-    world.mode = 'explore'; world.result = 'won'; world.turn = null; world.casting = null; hero.guard = 0;
+    world.mode = 'explore'; world.result = 'won'; world.turn = null; world.casting = null; hero.guard = 0; hero.conditions = {};
     for (const a of world.allies) a.guard = 0;
     world.xpGained = world.fightXp;
     world.levelsGained = grantXp(hero, world.xpGained);
-    if (hero.thrown) takeItem(hero, makeWeapon('throwKnife', 0, hero.thrown));              // thrown knives are picked back up
+    for (const id in hero.thrownBack || {}) takeItem(hero, makeWeapon(id, 0, hero.thrownBack[id]));      // thrown knives are picked back up, each kind as itself
+    hero.thrownBack = {};
+    if (hero.thrown) takeItem(hero, makeWeapon('throwKnife', 0, hero.thrown));              // (a fight saved before knives came in kinds)
     hero.thrown = 0;
     say(world, 'THE FIGHT IS WON. +' + world.xpGained + ' XP.', 'b3');
     if (world.fightHides){ takeItem(hero, makeStack('hide', world.fightHides)); say(world, 'YOU SKIN ' + world.fightHides + (world.fightHides === 1 ? ' HIDE' : ' HIDES') + ' WORTH KEEPING.', 'c4'); }
     if (world.levelsGained) say(world, 'YOU REACH LEVEL ' + hero.level + '! ' + hero.pointsToSpend + ' SKILL POINTS TO SPEND.' + (hero.perksToPick ? ' AND A PERK TO CHOOSE.' : ''), 'm2');
+    afterFight(world);                           // ending.js: was that the last fight of the main quest?
   }
 }
 
@@ -218,7 +241,7 @@ function hurt(world, target, amount){
   if (target.hp > 0) return;
   target.alive = false;
   if (target.kind === 'enemy'){
-    world.fightXp += target.def.xp; world.fightKills++;
+    world.fightXp += target.xp; world.fightKills++;
     if (target.def.hound && !target.def.noHide && d100() <= HIDE_CHANCE + world.hero.skills.survival / 2) world.fightHides++;      // skinned after the fight
     questEvent('kill', target);                  // quests.js
     if (target.def.trophy){ takeItem(world.hero, makeStack(target.def.trophy, 1)); say(world, 'YOU CUT A ' + STACKS[target.def.trophy].name.split(' ').pop() + ' FROM THE CARCASS.', 'b3'); }
@@ -257,7 +280,7 @@ function attackOptions(world, target){
   if (!why && hero.ap < cost) why = 'NOT ENOUGH AP';
   const cover = !melee && hasCover(world, hero, target);
   const steady = hasPerk(hero, 'steadyAim') && (d.skill === 'guns' || d.skill === 'relic');
-  const chance = hitChance({ skill:hero.skills[d.skill], acc:d.acc + (steady ? 5 : 0), evasion:evasionOf(target), dist, range:d.range,
+  const chance = hitChance({ skill:hero.skills[d.skill], acc:weaponAcc(w) + (steady ? 5 : 0) + (world.ambush ? AMBUSH_HIT : 0), evasion:evasionOf(target), dist, range:d.range,
     cover, strShort:(d.str || 0) - hero.stats.STR, aimed:world.aim });
   return { weapon:w, cost, why, chance:chance || 0, cover, melee, steady };
 }
@@ -268,10 +291,11 @@ async function heroAttack(world, target){
   const hero = world.hero, w = o.weapon, d = w.def;
   hero.ap -= o.cost;
   if (d.mag) w.loaded--;
-  if (d.thrown){ w.count--; if (!d.breaks) hero.thrown = (hero.thrown || 0) + 1; }      // knives are picked up afterwards, flasks are gone
+  if (d.thrown){ w.count--; if (!d.breaks){ const id = Object.keys(WEAPONS).find(k => WEAPONS[k] === d), back = hero.thrownBack = hero.thrownBack || {}; back[id] = (back[id] || 0) + 1; } }      // knives are picked up afterwards, flasks are gone
   const bonus = o.melee ? hero.meleeBonus : d.thrown ? Math.floor(hero.meleeBonus / 2) : 0;
-  const r = resolveAttack({ chance:o.chance, dmg:d.dmg, type:d.type, bonus,
-    critChance: hero.crit + (d.crit || 0) + (world.aim ? (o.steady ? 20 : 10) : 0) + (!o.melee && hasPerk(hero, 'deadeye') ? 10 : 0) }, target);
+  const r = resolveAttack({ chance:o.chance, dmg:weaponDmg(w), type:d.type, bonus,
+    critChance: hero.crit + (world.ambush ? ambushCrit(hero) : 0) + (d.crit || 0) + (world.aim ? (o.steady ? 20 : 10) : 0) + (!o.melee && hasPerk(hero, 'deadeye') ? 10 : 0) }, target);
+  world.ambush = false;                          // the surprise is spent
   playSound(attackSound(d));
   await animateBlow(world, hero, target, o.melee, d.type === 'burn' ? 'm3' : 'w');
   reportBlow(world, hero, target, r, 'THE ' + d.name);
@@ -286,7 +310,7 @@ function spellOptions(world, spell, target){
   let why = null, chance = 100, cover = false;
   if (hero.focus < focusCost(hero, spell)) why = 'NOT ENOUGH FOCUS';
   else if (world.mode === 'combat' && hero.ap < spell.ap) why = 'NOT ENOUGH AP';     // AP only matters in a fight
-  if (spell.kind !== 'heal' && target){
+  if ((spell.kind === 'attack' || spell.kind === 'mind') && target){
     const dist = tileDist(hero, target);
     if (!why && !hasLineOfSight(world, hero, target)) why = 'NO LINE OF SIGHT';
     if (spell.kind === 'attack'){
@@ -310,24 +334,50 @@ async function heroCast(world, spell, target){
   hero.focus -= focusCost(hero, spell);
   if (spell.kind === 'heal'){
     const amount = roll(spell.heal[0], spell.heal[1]) + Math.floor(hero.skills.mending / 10) + (hasPerk(hero, 'fieldMedic') ? 4 : 0);
+    const eased = spell.cure ? Math.min(spell.cure, hero.blight) : 0;
+    if (eased) addBlight(hero, -eased);            // first, so health can fill the room the Blight gives back
     const before = hero.hp; hero.hp = Math.min(hero.maxHp, hero.hp + amount);
     playSound('heal');
-    say(world, 'YOU CAST ' + spell.name + ': +' + (hero.hp - before) + ' HEALTH.', 'm2'); floater(world, hero, '+' + (hero.hp - before), 'm3');
+    say(world, 'YOU CAST ' + spell.name + ': +' + (hero.hp - before) + ' HEALTH.' + (eased ? ' BLIGHT ' + hero.blight + '.' : ''), 'm2'); floater(world, hero, '+' + (hero.hp - before), 'm3');
+    await wait(200);
+  } else if (spell.kind === 'ward'){
+    hero.conditions.warded = spell.turns + 1;      // +1: the turn you cast it on counts down too
+    hero.wardArmour = spell.armour;
+    playSound('heal');
+    say(world, 'YOU CAST ' + spell.name + ': +' + spell.armour + ' ARMOUR FOR ' + spell.turns + ' TURNS.', 'm2'); floater(world, hero, 'WARDED', 'm3');
     await wait(200);
   } else if (spell.kind === 'attack'){
-    const r = resolveAttack({ chance:o.chance, dmg:spell.dmg, type:spell.type, bonus:0, critChance:hero.crit }, target);
+    /* who it strikes: the target, then anything the spell spreads or jumps to */
+    const others = world.enemies.filter(e => e.alive && e !== target);
+    let struck = [target];
+    if (spell.area) struck.push(...others.filter(e => tileDist(e, target) <= spell.area));
+    if (spell.chain) struck.push(...others.filter(e => tileDist(e, target) <= 3).sort((p, q) => tileDist(p, target) - tileDist(q, target)).slice(0, spell.chain));
     playSound('flame');
-    await animateBlow(world, hero, target, false, 'm3');
-    reportBlow(world, hero, target, r, spell.name);
+    let from = hero;
+    for (const t of struck){
+      if (!t.alive) continue;
+      const chance = t === target ? o.chance : spellOptions(world, spell, t).chance || 5;
+      const r = resolveAttack({ chance, dmg:spell.dmg, type:spell.type, bonus:0, critChance:hero.crit }, t);
+      await animateBlow(world, spell.chain ? from : hero, t, false, 'm3');
+      face(hero, target);
+      reportBlow(world, hero, t, r, spell.name);
+      if (r.hit && spell.push && t.alive) await pushBack(world, hero, t, spell.push);
+      from = t;
+    }
   } else {
     playSound('dread');
     await animateBlow(world, hero, target, false, 'm2');
-    const rolled = d100();
-    if (rolled <= o.chance){
-      target.conditions[spell.condition] = spell.turns;
-      say(world, spell.name + ' TAKES HOLD: THE ' + target.name + ' IS FRIGHTENED FOR ' + spell.turns + ' TURNS. (ROLLED ' + rolled + ', NEEDED ' + o.chance + ')', 'm2');
-      floater(world, target, 'FEAR', 'm3');
-    } else { say(world, 'THE ' + target.name + ' SHRUGS OFF ' + spell.name + '. (ROLLED ' + rolled + ', NEEDED ' + o.chance + ')', 'c3'); floater(world, target, 'RESIST', 'c4'); }
+    const struck = [target, ...(spell.area ? world.enemies.filter(e => e.alive && e !== target && tileDist(e, target) <= spell.area) : [])];
+    const lands = CONDITIONS[spell.condition];
+    for (const t of struck){
+      const chance = t === target ? o.chance : mindChance(hero.skills[spell.school], t.ward), rolled = d100();
+      if (spell.condition === 'turned' && t.def.boss){ say(world, 'THE ' + t.name + ' CANNOT BE TURNED. ITS WILL IS ITS OWN.', 'c3'); floater(world, t, 'IMMUNE', 'c4'); }
+      else if (rolled <= chance){
+        t.conditions[spell.condition] = spell.turns;
+        say(world, spell.name + ' TAKES HOLD: THE ' + t.name + ' ' + lands.says + ' FOR ' + spell.turns + (spell.turns === 1 ? ' TURN' : ' TURNS') + '. (ROLLED ' + rolled + ', NEEDED ' + chance + ')', 'm2');
+        floater(world, t, lands.tag, 'm3');
+      } else { say(world, 'THE ' + t.name + ' SHRUGS OFF ' + spell.name + '. (ROLLED ' + rolled + ', NEEDED ' + chance + ')', 'c3'); floater(world, t, 'RESIST', 'c4'); }
+    }
   }
   if (Settings.spellBlight){
     addBlight(hero, blightFromSpell(spell, hero.blightRes));
@@ -336,11 +386,24 @@ async function heroCast(world, spell, target){
   checkEnd(world);
   world.busy = false;
 }
+/* Throw an actor up to n tiles straight away from whoever pushed it, stopping at walls and bodies. */
+async function pushBack(world, from, t, n){
+  const di = Math.sign(t.i - from.i), dj = Math.sign(t.j - from.j);
+  let moved = 0;
+  for (; moved < n; moved++){
+    const i = t.i + di, j = t.j + dj;
+    if (isSolid(world, i, j) || actorAt(world, i, j)) break;
+    const fi = t.i, fj = t.j; t.i = i; t.j = j;
+    await tween(70, k => { t.x = fi + (i - fi) * k; t.y = fj + (j - fj) * k; });
+  }
+  if (moved) say(world, 'THE ' + t.name + ' IS THROWN BACK.', 'c4');
+}
 /* Why a spell cannot be picked right now, or null if it can. */
 function spellBlocker(world, spell){
   const hero = world.hero;
-  if (spell.kind === 'heal' && hero.hp >= hero.maxHp) return 'HEALTH IS FULL';
-  if (spell.kind !== 'heal' && world.mode !== 'combat') return 'NEEDS AN ENEMY';
+  if (spell.kind === 'heal' && hero.hp >= hero.maxHp && !(spell.cure && hero.blight)) return spell.cure ? 'NO BLIGHT, NOT HURT' : 'HEALTH IS FULL';
+  if (spell.kind === 'ward' && hero.conditions.warded) return 'ALREADY WARDED';
+  if (spell.kind !== 'heal' && world.mode !== 'combat') return spell.kind === 'ward' ? 'ONLY IN A FIGHT' : 'NEEDS AN ENEMY';
   return spellOptions(world, spell, null).why;
 }
 /* Pick spell number n from the spell list. Healing is cast at once on
@@ -351,7 +414,7 @@ function chooseSpell(world, n){
   world.spellMenu = false;
   const why = spellBlocker(world, spell);
   if (why){ say(world, spell.name + ': ' + why + '.', 'c3'); world.casting = null; }
-  else if (spell.kind === 'heal'){ world.casting = null; heroCast(world, spell, null); }
+  else if (spell.kind === 'heal' || spell.kind === 'ward'){ world.casting = null; heroCast(world, spell, null); }
   else world.casting = n;
 }
 /* Small actions cost 2 AP in a fight (1 with Quick Hands) and nothing outside one. */
@@ -416,7 +479,10 @@ async function enemyTurn(world, e){
   const atk = e.def.attack, ranged = atk.range > 1;
   await wait(200);
   for (let safety = 0; safety < 30 && e.ap > 0 && world.hero.alive; safety++){
-    const target = nearestOf(e, [world.hero, ...world.allies.filter(a => a.alive)]);
+    /* a turned enemy (the Beguile spell) goes for its own side instead */
+    const foes = e.conditions.turned ? world.enemies.filter(x => x.alive && x !== e) : [world.hero, ...world.allies.filter(a => a.alive)];
+    if (!foes.length) break;
+    const target = nearestOf(e, foes);
     const inReach = from => ranged ? tileDist(from, target) <= atk.range && hasLineOfSight(world, from, target) : tileDist(from, target) <= 1;
     if (e.conditions.frightened){
       const t = fleeStep(world, e, target);
@@ -426,7 +492,7 @@ async function enemyTurn(world, e){
       if (e.ap < atk.ap) break;
       e.ap -= atk.ap;
       const chance = hitChance({ skill:e.skill, acc:atk.acc, evasion:evasionOf(target), dist:tileDist(e, target), range:atk.range, cover: ranged && hasCover(world, e, target) }) || 5;
-      const r = resolveAttack({ chance, dmg:atk.dmg, type:atk.type, bonus:0, critChance:atk.crit }, target);
+      const r = resolveAttack({ chance, dmg:e.dmg, type:atk.type, bonus:0, critChance:atk.crit }, target);
       face(e, target);
       playSound(attackSound(atk));
       await animateBlow(world, e, target, !ranged, atk.type === 'burn' ? 'm3' : 'w');

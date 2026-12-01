@@ -130,7 +130,7 @@ function attackSound(d){
 }
 /* Someone took damage or died: the blow itself, then the voice of whoever was hit. */
 function hurtSound(target, died){
-  const def = target.def || {}, machine = def.ward >= 40 && !def.look || /SENTRY|HULK|RUST/.test(target.name || '');
+  const def = target.def || {}, machine = !!def.machine;
   if (target.kind === 'hero'){ playSound(died ? 'dead' : 'ouch'); return; }
   playSound('hit');
   if (died) playSound(def.hound && !machine ? 'whine' : 'fall');

@@ -67,7 +67,7 @@ crater:{ id:'crater', name:'THE SKYFALL CRATER',
 "....r.........",
 ".............."],
   loot:{
-    L:{ name:'STAR-IRON CASKET', lock:65, items:() => [makeWeapon('starCleaver'), makeStack('cells', 4), makeStack('coin', 200)] },
+    L:{ name:'STAR-IRON CASKET', lock:65, trap:60, items:() => [makeWeapon('starCleaver'), makeStack('cells', 4), makeStack('coin', 200)] },
     c:{ name:'SCORCHED CRATE',   items:() => [makeStack('rounds', 20), makeStack('salve', 2), makeStack('glass', 2)] },
     p:{ name:'DEAD PROSPECTOR',  items:() => [makeStack('tonic', 2), makeStack('coin', 90), makeStack('lockpicks', 1)] }
   }},
@@ -162,7 +162,7 @@ obs2:{ id:'obs2', name:'THE DROWNED OBSERVATORY', floor:'THE STACKS', stairs:{ '
 "#............."],
   loot:{
     d:{ name:'OLD-WORLD CONSOLE', machine:70, items:() => [] },
-    L:{ name:"ASTRONOMER'S CABINET", lock:65, items:() => [makeHead('starGlass'), makeStack('cells', 2), makeStack('coin', 110)] },
+    L:{ name:"ASTRONOMER'S CABINET", lock:65, trap:60, items:() => [makeHead('starGlass'), makeStack('cells', 2), makeStack('coin', 110)] },
     c:{ name:'PLATE CRATE',          items:() => [makeStack('glass', 3), makeStack('tonic', 1), makeStack('cells', 1)] }
   }},
 obs3:{ id:'obs3', name:'THE DROWNED OBSERVATORY', floor:'THE DOME', stairs:{ '<':'obs2' },
@@ -232,7 +232,7 @@ choir2:{ id:'choir2', name:'THE GLASS CHOIR', floor:'THE UNDERCROFT', stairs:{ '
 "#............."],
   loot:{
     q:{ name:'GLASS-SEALED TOMB', items:() => [makeStack('coin', roll(25, 55))] },
-    L:{ name:'ALMS CHEST',        lock:65, items:() => [makeStack('tonic', 3), makeStack('coin', 150), makeStack('cells', 2)] }
+    L:{ name:'ALMS CHEST',        lock:65, trap:60, items:() => [makeStack('tonic', 3), makeStack('coin', 150), makeStack('cells', 2)] }
   }},
 choir3:{ id:'choir3', name:'THE GLASS CHOIR', floor:'THE DEEP CHOIR', stairs:{ '<':'choir2' },
   intro:'THE DEEP CHOIR. THEY STAND IN ROWS, STILL SINGING. THE ONE WHO LEADS THEM LOWERS HIS HANDS AND THE NOTE STOPS.',

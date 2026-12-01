@@ -298,7 +298,7 @@ const PEOPLE = {
         options:[{ label:'SHOW ME WHAT YOU HAVE.', shop:true }, { label:'HOW DO LOCKS WORK OUT HERE?', to:'locks' }, checkOption('said_fen', { stat:'AGI', value:7 }, 'LET ME TRY THAT PRACTICE LOCK ON YOUR BELT.',
             'TWELVE SECONDS. I HAVE APPRENTICES WHO TAKE TWELVE DAYS. KEEP THE PICKS, AND WATCH HOW I SET THE SECOND PIN.', { skill:'locks', up:3, items:() => [makeStack('lockpicks', 1)], xp:40 }),
           { label:'GOODBYE.', leave:true }] },
-      locks:{ text:'YOU NEED PICKS, AND YOU NEED THE HANDS FOR IT. A CAVE LOCKER WANTS LOCKS + TRAPS 30 OR SO. A VAULT STRONGBOX WANTS 60. THE PICKS DO NOT WEAR OUT. YOUR PATIENCE MIGHT.' }
+      locks:{ text:'YOU NEED PICKS, AND YOU NEED THE HANDS FOR IT. A CAVE LOCKER WANTS LOCKS + TRAPS 30 OR SO. A VAULT STRONGBOX WANTS 60. EVERY TRY IS A ROLL OF THE DICE: EVEN ODDS WHEN YOUR SKILL MATCHES THE LOCK. FAIL BADLY AND THE PICK SNAPS. THE GOOD BOXES ARE TRAPPED AS WELL.' }
     } },
   /* ----- Thistle's Hollow ----- */
   thistle:{ name:'NAN THISTLE', role:'HERMIT', look:{ armour:'coat', head:'hood', weapon:'none', skin:1, hair:3 },
@@ -465,8 +465,10 @@ const PEOPLE = {
                        : Game.flags.lampEnd ? 'THE LAMP IS DARK AND THE GRASS IS STILL GREEN, FOR NOW. YOU CARRY IT. SO CARRY IT SOMEWHERE THAT NEEDS IT.'
                        : 'YOU CAME. I HAVE CALLED FOR A HUNDRED YEARS, AND YOU ARE THE ONE WHO HEARD AND KEPT WALKING. THE LAMP IS FAILING. THREE SHARDS OF ITS GLASS WERE STOLEN, AND YOU CARRY THEM. SET THEM BACK AND IT BURNS FOR ANOTHER AGE. BUT I AM OLD, AND I WILL NOT LIE TO YOU: A HAND THAT HOLDS ALL THREE COULD TAKE THE FLAME INSTEAD.',
         options:[
-          { label:'SET THE SHARDS BACK. KEEP IT LIT.', show:() => !Game.flags.lampEnd, off:() => shards() >= SHARDS_NEEDED ? null : 'NO SHARDS', run:w => endStory(w, 'lit') },
-          { label:'TAKE THE FLAME FOR MYSELF.', show:() => !Game.flags.lampEnd, off:() => shards() >= SHARDS_NEEDED ? null : 'NO SHARDS', run:w => endStory(w, 'taken') },
+          /* either choice calls up the last fight first (ending.js); the choice takes hold when you win it */
+          { label:'SET THE SHARDS BACK. KEEP IT LIT.', show:() => !Game.flags.lampEnd && !Game.flags.lampChoice, off:() => shards() >= SHARDS_NEEDED ? null : 'NO SHARDS', run:w => beginEnding(w, 'lit') },
+          { label:'TAKE THE FLAME FOR MYSELF.', show:() => !Game.flags.lampEnd && !Game.flags.lampChoice, off:() => shards() >= SHARDS_NEEDED ? null : 'NO SHARDS', run:w => beginEnding(w, 'taken') },
+          { label:'TELL ME AGAIN HOW IT ALL ENDED.', show:() => !!Game.flags.lampEnd, run(){ openEnding(endingSlides('')); } },
           { label:'WHAT IS THIS PLACE?', to:'place' },
           { label:'LET ME REST HERE A WHILE.', run(w){ sleepInBed(w, 0); return 'SLEEP. NOTHING HUNTS ON THIS GRASS.'; } },
           { label:'GOODBYE.', leave:true }] },
@@ -491,6 +493,7 @@ async function openTalk(w, npc, path){
 }
 function talkOptions(){
   const person = Talk.npc.person, line = person.lines[Talk.line];
+  if (Talk.line === 'start' && isWary(Talk.npc.id)) return waryOptions(Talk.npc.id);          // gossip.js: they will not deal with you yet
   const options = (line.options || [{ label:'BACK.', to:'start' }]).filter(o => !o.show || o.show());
   /* anyone who teaches gets the offer added to their first line, just above GOODBYE */
   if (Talk.line === 'start' && person.teaches) options.splice(options.length - 1, 0, { label:'CAN YOU TEACH ME ANYTHING?', train:true });
@@ -508,8 +511,7 @@ function pickTalkOption(w, o){
 }
 Overlays.talk = function(){
   const w = world, ch = w.hero, person = Talk.npc.person, x = 22, y = 56, width = 340;
-  const said = person.lines[Talk.line].text;                       // a line's text can be a function, for words that change
-  const lines = wrap(Talk.reply || (typeof said === 'function' ? said(w) : said), 71), options = talkOptions();
+  const lines = wrap(talkText(w), 71), options = talkOptions();     // talkText is in gossip.js: a reply, the news, or their usual line
   const h = 30 + lines.length * 7 + options.length * 11, fresh = Talk.fresh;
   Talk.fresh = false;
   frame(x, y, width, h, 'u1');

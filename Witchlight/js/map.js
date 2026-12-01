@@ -144,7 +144,7 @@ lastlight:{ id:'lastlight', name:'LASTLIGHT', town:true,
 "#####...######",
 "#..m....#.....",
 "#.T.c...#..B.l",
-"#..b.....b....",
+"#..b.....b..V.",
 "......l.......",
 "....w....w....",
 "..G.......P.M.",
@@ -156,7 +156,7 @@ lastlight:{ id:'lastlight', name:'LASTLIGHT', town:true,
 "w.bb....w..%.s",
 ".............."],
   loot:{ '%':{ name:'YOUR STRONGBOX', items:() => [] } },          // the house you can buy from Warden Osk (home.js)
-  people:{ G:'osk', T:'tilda', B:'ashlock', I:'jory', P:'pip', K:'kestrel', M:'marrow' }}
+  people:{ G:'osk', T:'tilda', B:'ashlock', I:'jory', P:'pip', K:'kestrel', M:'marrow', V:'croy' }}
 };
 const GROUND_TYPES = { '.':'dirt', '=':'road', 'f':'floor', 'c':'cave', 'v':'metal', 'n':'salt', 'g':'grass' };
 /* solid: cannot be walked through. sight: blocks line of sight.

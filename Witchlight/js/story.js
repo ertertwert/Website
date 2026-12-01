@@ -7,6 +7,7 @@
      3. three LAMP SHARDS, one at the bottom of each far deep place (far.js)
      4. the Last Door in the far south-east opens to the three shards
      5. the Lampwright in the Still Green, and a choice
+     6. one last fight, and the ending (both in ending.js)
    Many townsfolk can be asked about the lamp: see lampOption() in town.js.
    What has happened so far is kept in Game.flags (lampHeard, lampThistle,
    doorOpen, lampEnd) and in how many shards you carry. */
@@ -44,10 +45,11 @@ function beginStory(){
   App.overlay = 'vision';
 }
 Overlays.vision = function(){
-  const a = wrap(VISION, 62), b = wrap(VISION_2, 62), h = 56 + (a.length + b.length) * 8;
+  const again = Game.plus > 0;                     // new game plus (plus.js) has its own words
+  const a = wrap(again ? VISION_PLUS : VISION, 62), b = wrap(again ? plusNote() : VISION_2, 62), h = 56 + (a.length + b.length) * 8;
   const y = Math.max(6, 100 - (h >> 1));
   dim(); frame(52, y, 280, h, 'u1');
-  textCentre('THE DREAM', 192, y + 9, 'm2', 2);
+  textCentre(again ? 'THE DREAM, AGAIN' : 'THE DREAM', 192, y + 9, 'm2', 2);
   a.forEach((l, n) => text(l, 64, y + 28 + n * 8, 'w'));
   b.forEach((l, n) => text(l, 64, y + 34 + (a.length + n) * 8, 'c4'));
   if (uiButton(152, y + h - 19, 80, 'TAKE THE ROAD', { hot:true })) App.overlay = null;
@@ -94,7 +96,6 @@ function endStory(w, how){
   else for (const id of ['kindling', 'mending', 'whisper']) ch.skills[id] = Math.min(SKILL_MAX, ch.skills[id] + 25);
   ch.hp = ch.maxHp; ch.focus = ch.maxFocus;
   const paid = completeQuest('lamp');
-  return (how === 'lit'
-    ? 'THE THREE SHARDS FIT AS IF THEY HAD NEVER LEFT. THE LIGHT STEADIES, THEN CLIMBS, AND FAR AWAY EVERY WITCHLAMP IN THE REACH BURNS A LITTLE BRIGHTER. THE BLIGHT WILL NOT TAKE HOLD IN YOU AGAIN. WEAR MY MANTLE. THE LAMP HAS A KEEPER NOW, WHEREVER YOU WALK. '
-    : 'YOU CLOSE YOUR HAND ON THE FLAME AND IT GOES INTO YOU LIKE A DRAWN BREATH. KINDLING, MENDING AND WHISPERING +25. THE LAMP IS DARK. THE OLD KEEPER LOOKS AT YOU FOR A LONG TIME. THEN IT IS YOURS TO CARRY, HE SAYS. CARRY IT WELL. ') + paid;
+  /* the story of it is told by the ending pages (ending.js); this is only the list of what you gained */
+  return (how === 'lit' ? 'THE KEEPER\'S MANTLE IS YOURS, AND THE BLIGHT CANNOT TAKE HOLD IN YOU AGAIN. ' : 'KINDLING, MENDING AND WHISPERING +25. ') + paid;
 }

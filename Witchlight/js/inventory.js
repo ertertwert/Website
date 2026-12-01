@@ -22,13 +22,13 @@ const itemCount = item => item.kind === 'stack' ? item.n : item.kind === 'weapon
 const itemWeight = item => Math.round(itemDef(item).weight * itemCount(item) * 100) / 100;
 function itemName(item){
   const d = itemDef(item), n = itemCount(item);
-  if (item.kind === 'weapon' && d.mag) return d.name + ' ' + item.inst.loaded + '/' + d.mag;
-  return d.name + (item.kind === 'stack' || d.thrown ? ' X' + n : '');
+  if (item.kind === 'weapon' && d.mag) return d.name + (item.inst.tuned ? ' +' : '') + ' ' + item.inst.loaded + '/' + d.mag;
+  return d.name + (item.kind === 'weapon' && item.inst.tuned ? ' +' : '') + (item.kind === 'stack' || d.thrown ? ' X' + n : '');
 }
 function itemAbout(item){
   const d = itemDef(item);
   if (item.kind === 'weapon')
-    return SKILL_BY_ID[d.skill].name + ' WEAPON. ' + d.dmg[0] + '-' + d.dmg[1] + ' ' + d.type.toUpperCase() + ' DAMAGE, ' + d.ap + ' AP, +' + d.acc + ' TO HIT, '
+    return (item.inst.tuned ? 'TUNED. ' : '') + SKILL_BY_ID[d.skill].name + ' WEAPON. ' + weaponDmg(item.inst).join('-') + ' ' + d.type.toUpperCase() + ' DAMAGE, ' + d.ap + ' AP, +' + weaponAcc(item.inst) + ' TO HIT, '
       + (d.range === 1 ? 'MELEE' : 'RANGE ' + d.range) + '.' + (d.str ? ' NEEDS STRENGTH ' + d.str + '.' : '') + (d.crit ? ' +' + d.crit + '% CRITICAL.' : '');
   if (item.kind === 'stack') return d.about;
   const parts = [];
@@ -37,6 +37,46 @@ function itemAbout(item){
   if (d.evasion) parts.push('EVASION ' + d.evasion);
   if (d.ward) parts.push('WARD +' + d.ward + '%');
   return (d.about ? d.about + ' ' : '') + (parts.length ? parts.join(', ') + '.' : 'NO PROTECTION.');
+}
+
+/* ---------- Tinkering: tuning and salvage ----------
+   Tuning makes one weapon a little better for good: +2 damage and +5 to hit. It is kept on that
+   weapon (inst.tuned), so two revolvers can differ. Relic weapons need Machine Lore instead.
+   Salvage breaks spare gear down for materials; the better your Tinkering, the more you get. All (guess). */
+const TUNE_SKILL = 60, TUNE_SCRAP = 3, TUNE_DMG = 2, TUNE_ACC = 5;
+const weaponDmg = inst => inst.tuned ? [inst.def.dmg[0] + TUNE_DMG, inst.def.dmg[1] + TUNE_DMG] : inst.def.dmg;
+const weaponAcc = inst => inst.def.acc + (inst.tuned ? TUNE_ACC : 0);
+const tuneSkill = inst => inst.def.skill === 'relic' ? 'machine' : 'tinker';
+function tuneBlocker(world, inst){
+  const ch = world.hero, skill = tuneSkill(inst);
+  if (inst.tuned) return 'ALREADY TUNED';
+  if (inst.def.thrown || inst.def === WEAPONS.fists) return 'CANNOT BE TUNED';
+  if (world.mode !== 'explore' || world.busy) return 'NOT IN A FIGHT';
+  if (!stackCount(ch, 'toolRoll')) return 'NEEDS A TOOL ROLL';
+  if (ch.skills[skill] < TUNE_SKILL) return 'NEEDS ' + SKILL_BY_ID[skill].name + ' ' + TUNE_SKILL;
+  if (stackCount(ch, 'scrap') < TUNE_SCRAP) return 'NEEDS ' + TUNE_SCRAP + ' SCRAP METAL';
+  return null;
+}
+function tuneWeapon(world, inst){
+  const ch = world.hero, why = tuneBlocker(world, inst);
+  if (why){ toast(why); return; }
+  setStack(ch, 'scrap', stackCount(ch, 'scrap') - TUNE_SCRAP); inst.tuned = true; playSound('craft');
+  say(world, 'YOU TUNE THE ' + inst.def.name + ': +' + TUNE_DMG + ' DAMAGE, +' + TUNE_ACC + ' TO HIT.', 'b3'); toast(inst.def.name + ' TUNED');
+  refreshCharacter(ch);
+}
+/* What breaking an item down gives: hide from leathers, rags from cloth, scrap from everything else. */
+function salvageYield(ch, item){
+  const d = itemDef(item), key = d.look === 'leathers' ? 'hide' : ['coat', 'clothes', 'hood', 'hat'].includes(d.look) ? 'rags' : 'scrap';
+  return makeStack(key, Math.max(1, Math.round(d.weight * itemCount(item) * (.25 + ch.skills.tinker / 200))));
+}
+function salvageItem(world, item){
+  const ch = world.hero;
+  if (world.mode !== 'explore' || world.busy){ toast('NOT IN A FIGHT'); return; }
+  if (!stackCount(ch, 'toolRoll')){ toast('NEEDS A TOOL ROLL'); return; }
+  if (!ch.pack.includes(item)) return;
+  const got = salvageYield(ch, item);
+  ch.pack.splice(ch.pack.indexOf(item), 1); takeItem(ch, got); playSound('craft');
+  say(world, 'YOU BREAK DOWN THE ' + itemDef(item).name + ': ' + itemName(got) + '.', 'b3'); toast('SALVAGED: ' + itemName(got));
 }
 
 /* ---------- the numbers gear changes ---------- */
@@ -210,10 +250,12 @@ function packMenuOptions(world, target){
   if (!item) return [];
   const options = [];
   const unload = () => { if (item.kind === 'weapon' && item.inst.def.mag) options.push({ label:'UNLOAD', off: !!unloadBlocker(world, item.inst), run:() => unloadWeapon(world, item.inst) }); };
-  if (worn){ options.push({ label:'TAKE OFF', off: !!gearBlocker(world, item.kind), run:() => quickUse(world, target) }); unload(); return options; }
+  const tune = () => { if (item.kind === 'weapon' && !item.inst.tuned && !item.inst.def.thrown) options.push({ label:'TUNE UP', run:() => tuneWeapon(world, item.inst) }); };       // says why if it cannot
+  if (worn){ options.push({ label:'TAKE OFF', off: !!gearBlocker(world, item.kind), run:() => quickUse(world, target) }); unload(); tune(); return options; }
   if (item.kind !== 'stack') options.push({ label:'EQUIP', off: !!gearBlocker(world, item.kind), run:() => quickUse(world, item) });
   else if (STACKS[item.key].use) options.push({ label:'USE', off: !!useBlocker(world, item.key), run:() => heroUse(world, item.key) });
-  unload();
+  unload(); tune();
+  if (item.kind !== 'stack') options.push({ label:'SALVAGE', run:() => { salvageItem(world, item); Pack.selected = null; } });
   options.push({ label:'DROP', off: world.busy || App.screen === 'worldmap', run:() => {
     dropItem(world, item.kind === 'stack' ? makeStack(item.key, stackCount(ch, item.key)) : item); Pack.selected = null; } });
   return options;
@@ -297,7 +339,7 @@ Overlays.pack = function(){
     }
     if (!worn && uiButton(250, 164, 38, 'DROP', { disabled: w.busy || App.screen === 'worldmap', hint: App.screen === 'worldmap' ? 'YOU CAN ONLY DROP THINGS INSIDE A PLACE' : null })){ dropItem(w, chosen); Pack.selected = null; }
   } else {
-    wrap('CLICK AN ITEM TO SEE IT. DOUBLE CLICK TO EQUIP OR TAKE OFF. RIGHT CLICK FOR A MENU (EQUIP, UNLOAD, DROP), OR ON NOTHING TO CLOSE.', 33).forEach((l, n) => text(l, 204, 126 + n*7, 'c3'));
+    wrap('CLICK AN ITEM TO SEE IT. DOUBLE CLICK TO EQUIP OR TAKE OFF. RIGHT CLICK FOR A MENU (EQUIP, UNLOAD, TUNE UP, SALVAGE, DROP), OR ON NOTHING TO CLOSE.', 33).forEach((l, n) => text(l, 204, 126 + n*7, 'c3'));
   }
   if (uiButton(292, 180, 44, 'CLOSE')){ App.overlay = null; Pack.selected = null; Pack.menu = null; }
   if (menu){ Input.blocked = false; drawPackMenu(w, menu, clicked); }

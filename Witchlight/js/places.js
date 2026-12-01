@@ -4,7 +4,8 @@
    Extra ground:   c cave rock   v vault plating
    Extra objects:  t tent   f campfire   S rock pillar   d old-world console   q stone coffin
    Enemies:        h ash hound   y blight hound   v reaver   g reaver gunner   z cinder wight   e rust sentry
-   A loot entry can carry lock:N. It then needs lockpicks and Locks + Traps N to open.
+   A loot entry can carry lock:N. It then needs lockpicks and a roll against Locks + Traps to open (pickLock in play.js).
+   trap:N adds a trap that the same skill must beat, or it goes off in your face.
    A 'd' loot entry with machine:N makes the consoles usable with Machine Lore N (useConsole in play.js).
    A key like 'L@11,1' gives the container at column 11, row 1 its own loot. */
 const rows14 = line => Array(MAP_N).fill(line);
@@ -88,7 +89,7 @@ archive:{ id:'archive', name:'THE QUIET ARCHIVE',
 "#............."],
   loot:{
     d:{ name:'OLD-WORLD CONSOLE', machine:40, items:() => [] },          // machine: the Machine Lore it takes to use (play.js)
-    'L@11,1':{ name:'ARCHIVE STRONGBOX', lock:60, items:() => [makeStack('core', 1), makeWeapon('arcPistol'), makeStack('cells', 3)] },
+    'L@11,1':{ name:'ARCHIVE STRONGBOX', lock:60, trap:55, items:() => [makeStack('core', 1), makeWeapon('arcPistol'), makeStack('cells', 3)] },
     L:{ name:'STAFF LOCKER',   lock:35, items:() => [makeArmour('coat'), makeStack('scrap', 3), makeStack('cells', 1), makeStack('coin', 25)] },
     c:{ name:'SUPPLY CRATE',   items:() => [makeStack('rounds', 12), makeStack('bandage', 2), makeStack('scrap', 2)] }
   }},
@@ -158,9 +159,9 @@ cinderford:{ id:'cinderford', name:'CINDERFORD', town:true,
 "....wwwwww....",
 "....w.N..b....",
 "....w....c....",
-"..........l...",
+"..U.......l...",
 ".....s........"],
-  people:{ A:'vessa', R:'halda', N:'nim', F:'fen' }},
+  people:{ A:'vessa', R:'halda', N:'nim', F:'fen', U:'rusk' }},
 hermit:{ id:'hermit', name:"THISTLE'S HOLLOW", town:true,
   intro:'A LEAN-TO IN THE DEAD WOODS, A FIRE, AND AN OLD WOMAN WHO DOES NOT LOOK SURPRISED TO SEE YOU.',
   ground:rows14('..............'),

@@ -3,14 +3,17 @@
    cells. Each step takes game time by terrain, may add Blight, and may turn up
    a random encounter. Places on the map open the isometric areas in map.js
    and places.js. The map is bigger than the screen, so the view follows you.
-   Top half: the map and travel rules. Bottom half: the screen. */
+   Top half: the map and travel rules. Bottom half: the screen.
 
-const WORLD_NAME = 'THE BURNED REACH';
-const CELL = 12, WORLD_W = 112, WORLD_H = 54;
+   There is more than one map. Each is a REGION (see REGIONS below): the Burned Reach is here,
+   the Grey Shore is in shore.js. Only one is in use at a time: useRegion() points WORLD_ROWS,
+   LOCATIONS and the rest at it, so everything else in this file just works on the map you are on. */
+
+const CELL = 12;
 const VIEW_W = 32, VIEW_H = 14;          // cells of the world visible at once
 /* . wastes   = old road   t dead woods   ~ blighted ground   ^ hills   w tar mere   s salt flats
    Places are not drawn in this grid: they are listed in LOCATIONS below. */
-const WORLD_ROWS = [
+const REACH_ROWS = [
 "^^^^..........tt......~~~~..................^................................~~^^^^^^^^^^tttbbbbbbbbbtttbbbbbb~~",
 "^^^.....tt.....t.....~~~~~~..^^..........^^^^^^^...............^..............b^^^^^^^^^btttbbbbbbbbbbttbbbbbb~~",
 "^^....R========......~~~B~~..^^^............^.....~..........^^^^^............bb^^^^^^bbbtttbbbbbbbbbbbbbbbbbb~~",
@@ -76,9 +79,15 @@ const TERRAIN = {
   'b':{ name:'CINDER BARRENS',  minutes:75, danger:18 },         // the far east: slow, empty and hungry
   'g':{ name:'THE STILL GREEN', blocked:true },                  // the valley behind the Last Door (story.js)
   '^':{ name:'BROKEN HILLS',    blocked:true },
-  'w':{ name:'TAR MERE',        blocked:true }
+  'w':{ name:'TAR MERE',        blocked:true },
+  /* the Grey Shore (shore.js) */
+  'p':{ name:'SALT GRASS',      minutes:50, danger:9 },
+  'd':{ name:'GREY DUNES',      minutes:60, danger:10 },
+  'm':{ name:'FOG MARSH',       minutes:100, danger:18 },
+  'c':{ name:'DROWNED STREETS', minutes:70, danger:16 },
+  'o':{ name:'THE SEA',         blocked:true }
 };
-const LOCATIONS = [
+const REACH_PLACES = [
   { id:'ruin',   x:6,  y:2,  name:'THE HOLLOW RUIN',  icon:'ruin',   area:'ruin' },
   { id:'barrow', x:24, y:2,  name:'THE GLASS BARROW', icon:'barrow', area:'barrow' },
   { id:'town',   x:26, y:11, name:'LASTLIGHT',        icon:'town',   area:'lastlight' },
@@ -121,18 +130,39 @@ const campDanger = ch => Math.round(Math.min(90, Math.max(CAMP_DANGER_MIN, encou
    the world map, and the state of each place you have visited. */
 const Game = { hero:null, clock:0, pos:{ x:0, y:0 }, areas:{}, known:{}, shops:{}, quests:{}, learned:{}, party:[], flags:{}, kills:{}, encounters:0,
   slot:null };                     // which save slot this game uses (save.js); null until it is first saved
+/* ---------- regions: one world map each ----------
+   rows: the terrain. places: what stands on it. Optional: foes(ch) picks a random encounter,
+   ground(land) picks the ground of an encounter's map, music is the file tried before world.mp3. */
+const REGIONS = { reach:{ name:'THE BURNED REACH', rows:REACH_ROWS, places:REACH_PLACES } };
+let WORLD_NAME, WORLD_ROWS, LOCATIONS, WORLD_W, WORLD_H;          // the map you are on, set by useRegion
+function useRegion(id){
+  const r = REGIONS[id] || REGIONS.reach;
+  Game.region = REGIONS[id] ? id : 'reach';
+  WORLD_NAME = r.name; WORLD_ROWS = r.rows; LOCATIONS = r.places; WORLD_W = r.rows[0].length; WORLD_H = r.rows.length;
+  ZOOMS[0] = Math.min(SCREEN_W / (WORLD_W * CELL), VIEW_PX_H / (WORLD_H * CELL));          // M: the whole of this map in one view
+}
+/* Walk off one map and onto another, arriving at the place called placeId. */
+function crossRegion(id, placeId){
+  useRegion(id);
+  const at = LOCATIONS.find(l => l.id === placeId);
+  Game.pos = { x:at.x, y:at.y }; Game.known[placeId] = true;
+  Object.assign(WorldMap, { busy:false, event:null, x:at.x, y:at.y, hover:null, look:{ x:0, y:0 } });
+  App.screen = 'worldmap'; App.overlay = null;
+}
 const WorldMap = { busy:false, event:null, x:0, y:0, step:0, hover:null, look:{ x:0, y:0 }, zoom:2, zoomBack:2 };      // look: how far the arrow keys have slid the view
 /* How big the map is drawn. WorldMap.zoom is a place in this list: 0 is the whole map in one view,
    which only M shows (M again goes back). The mouse wheel only swaps between the other two:
    a little zoomed out, and normal. */
 const VIEW_PX_H = VIEW_H * CELL;
-const ZOOM_FIT = Math.min(SCREEN_W / (WORLD_W * CELL), VIEW_PX_H / (WORLD_H * CELL));
-const ZOOMS = [ZOOM_FIT, ZOOM_OUT, 1];                         // ZOOM_OUT is in engine.js
+const ZOOMS = [1, ZOOM_OUT, 1];                                // ZOOM_OUT is in engine.js. The first is worked out by useRegion: it depends on the size of the map
+useRegion('reach');
 
 function startGame(ch, choices = {}){
   Game.hard = !!choices.hard; Game.permadeath = !!choices.permadeath;          // chosen at creation, fixed for the whole game
-  Object.assign(Game, { hero:ch, clock:17 * 60 + 30, pos:{ x:6, y:2 }, areas:{}, known:{ ruin:true }, shops:{}, quests:{}, learned:{}, party:[], flags:{}, kills:{}, encounters:0, slot:null });
+  Game.plus = choices.plus || 0;                                               // how many times this hero has walked the road before (plus.js)
+  Object.assign(Game, { hero:ch, clock:17 * 60 + 30, pos:{ x:6, y:2 }, areas:{}, known:{ ruin:true }, shops:{}, quests:{}, learned:{}, party:[], flags:{ talk2:true }, kills:{}, encounters:0, slot:null });
   Object.assign(WorldMap, { busy:false, event:null, x:6, y:2, hover:null });
+  useRegion('reach');
   enterArea('ruin');
   beginStory();                      // story.js: the dream that sets you walking
 }
@@ -182,7 +212,8 @@ function takeStairs(from, code){
   Game.clock = from.clock;
   playSound('stairs');
   enterArea(from.area.stairs[code], code === '>' ? '<' : '>');
-  say(world, (code === '>' ? 'YOU CLIMB DOWN TO ' : 'YOU CLIMB BACK UP TO ') + world.area.floor + '.', 'c4');
+  const up = !!world.area.tower;                      // in a tower '>' leads up, not down
+  say(world, (code === '>' ? (up ? 'YOU CLIMB UP TO ' : 'YOU CLIMB DOWN TO ') : (up ? 'YOU CLIMB BACK DOWN TO ' : 'YOU CLIMB BACK UP TO ')) + world.area.floor + '.', 'c4');
 }
 function leaveArea(){
   Game.clock = world.clock;
@@ -205,7 +236,7 @@ function encounterChance(ch, danger){
   return danger * (isNight(Game.clock) ? 1.5 : 1) * (1 - Math.min(ch.skills.survival, 150) / 200) * (hasPerk(ch, 'wayfarer') ? .5 : 1);
 }
 const encounterFortune = ch => 10 + ch.stats.LCK * 4;        // % of encounters that go your way (rules doc)
-const spotChance = ch => clamp(30 + ch.stats.PER * 6, 5, 95);  // % to see trouble first (guess)
+const spotChance = ch => clamp(30 + ch.stats.PER * 6 + Math.floor(ch.skills.survival / 5), 5, 95);  // % to see trouble first: sharp eyes, and Survival to read the tracks (guess)
 /* Ways out of an ambush other than fighting. n is how many of them there are. All (guess). */
 const REAVER_TOLL = 30, TALK_XP = 25;                          // coin per reaver to be let past; XP per reaver talked down
 const talkChance = (ch, n) => clamp(ch.skills.speech + ch.stats.CHA * 3 - 25 - n * 10, 5, 95);
@@ -263,6 +294,7 @@ async function travel(path){
 const FAR_EAST = 76, FAR_SOUTH = 36;      // past these lines of the map the wilds turn much nastier (guess)
 function pickFoes(ch){
   const land = worldChar(Game.pos.x, Game.pos.y);
+  if (REGIONS[Game.region].foes) return REGIONS[Game.region].foes(ch, land);          // another map has its own dangers
   if (Game.pos.x >= FAR_EAST || Game.pos.y >= FAR_SOUTH){
     const r = d100();
     if (r <= 12 && ch.level >= 6) return { foes:'4', name:'ASHMAW', sound:'YOU WAKE TO THE GROUND SHAKING. ' };
@@ -290,7 +322,7 @@ function randomEncounter(asleep){
     } else showEvent('A QUIET NIGHT', 'SOMETHING CIRCLES YOUR CAMP IN THE DARK, THEN THINKS BETTER OF IT.', [{ label:'OK' }]);
     return false;
   }
-  const { foes, name, sound } = pickFoes(ch), n = foes.length;
+  const { foes, name, sound, people } = pickFoes(ch), n = foes.length;
   if (!asleep && d100() <= spotChance(ch))
     showEvent(name + ' AHEAD', 'YOU SPOT ' + n + ' ' + name + ' BEFORE THEY NOTICE YOU. YOU COULD FIGHT, OR SLIP AWAY UNSEEN.', [
       { label:'FIGHT', run:() => enterEncounter(foes, false) }, { label:'SLIP AWAY' }]);
@@ -300,7 +332,7 @@ function randomEncounter(asleep){
     const fight = { label:'FIGHT', run:() => enterEncounter(foes, true) }, buttons = [fight];
     const failed = (title, line) => showEvent(title, line, [fight]);
     let more = '';
-    if (name === 'REAVERS'){
+    if (name === 'REAVERS' || people){                      // people can be reasoned with, or paid
       const chance = talkChance(ch, n), toll = REAVER_TOLL * n;
       more = ' YOUR COIN OR YOUR HIDE, THEY SAY: ' + toll + ' COIN. YOUR SPEECH AND CHARISMA GIVE YOU A ' + chance + '% CHANCE TO TALK THEM DOWN.';
       buttons.push({ label:'TALK ' + chance + '%', run(){
@@ -309,7 +341,7 @@ function randomEncounter(asleep){
           showEvent('THEY BACK DOWN', 'YOU TELL THEM WHO YOU ARE, WHAT YOU HAVE KILLED, AND HOW LITTLE YOU CARRY THAT IS WORTH DYING FOR. THEY DECIDE YOU ARE RIGHT. +' + xp + ' XP.' + (up ? ' YOU REACH LEVEL ' + ch.level + '!' : ''), [{ label:'WALK ON' }]); } });
       buttons.push({ label:'PAY ' + toll, disabled: stackCount(ch, 'coin') < toll, run(){
           setStack(ch, 'coin', stackCount(ch, 'coin') - toll); refreshCharacter(ch); playSound('coin');
-          say(world, 'YOU PAY THE REAVERS ' + toll + ' COIN AND THEY LET YOU PASS.', 'c4'); } });
+          say(world, 'YOU PAY THE ' + name + ' ' + toll + ' COIN AND THEY LET YOU PASS.', 'c4'); } });
     } else if (!asleep){
       const chance = slipChance(ch, n);
       more = ' YOUR SNEAK GIVES YOU A ' + chance + '% CHANCE TO BACK AWAY BEFORE THEY CLOSE.';
@@ -343,9 +375,10 @@ function makeEncounterArea(foes, ambush){
   for (const code of 'ssssrrrbb'){ const s = freeSpot(); if (s) grid[s[1]][s[0]] = code; }
   if (d100() <= Game.hero.stats.LCK * 6){ const s = freeSpot(); if (s) grid[s[1]][s[0]] = 'c'; }     // Luck: something worth finding
   return { id:'enc' + (++Game.encounters), name:'THE OPEN ROAD', temporary:true,
-    ground: Array.from({ length:MAP_N }, (_, j) => (j === 7 ? '=' : worldChar(Game.pos.x, Game.pos.y) === 's' ? 'n' : '.').repeat(MAP_N)),
+    ground: Array.from({ length:MAP_N }, (_, j) => (j === 7 ? '=' : REGIONS[Game.region].ground ? REGIONS[Game.region].ground(worldChar(Game.pos.x, Game.pos.y)) : worldChar(Game.pos.x, Game.pos.y) === 's' ? 'n' : '.').repeat(MAP_N)),
     objects: grid.map(row => row.join('')),
     loot:{ c:{ name:'ABANDONED CRATE', items:randomLoot } },
+    foes:REGIONS[Game.region].codes,               // a map with enemies of its own has its own letters for them
     intro: ambush ? 'THEY ARE ON YOU.' : 'THEY HAVE NOT SEEN YOU YET. THE ROAD LEADS OUT BEHIND YOU.' };
 }
 function enterEncounter(foes, ambush){
@@ -470,6 +503,11 @@ function drawWorldCell(x, y){
     if (ch === 's') k = m > .92 ? 'w' : n < .12 ? 'c3' : 'c4';
     if (ch === 'b') k = m > .975 ? 'h2' : n < .18 ? 'e2' : n > .9 ? 'g2' : 'g1';      // cinder barrens: dark, with the odd ember
     if (ch === 'g') k = m > .96 ? 'b3' : n < .25 ? 'v1' : 'v2';                        // the Still Green: grass, and flowers
+    if (ch === 'p') k = m > .97 ? 'c4' : n < .3 ? 'v1' : n > .85 ? 'g2' : 'v2';         // salt grass: thin green over sand
+    if (ch === 'd') k = m > .9 ? 'c4' : n < .2 ? 'c2' : 'c3';                          // grey dunes
+    if (ch === 'm') k = m > .93 ? 'c3' : ((X + Y * 2) % 5 === 0) ? 'c2' : n < .3 ? 'u3' : 'v1';      // fog marsh: dark ground under drifting grey
+    if (ch === 'c') k = ((X % 6 === 0) || (Y % 6 === 0)) ? 'a1' : m > .9 ? 'c3' : n < .3 ? 'a2' : 'a3';        // drowned streets: a grid of old blocks
+    if (ch === 'o') k = ((Y + (X >> 2)) % 4 === 0 && m > .5) ? 'm1' : n < .3 ? 'u1' : 'u2';                    // the sea
     px(X, Y, k);
   }
   if (ch === '^') for (const [ox, oy, s] of [[3, 2, 4], [8, 5, 5]]) for (let r = 0; r < s; r++){
@@ -482,7 +520,7 @@ function drawWorldCell(x, y){
     rect(cx + 4, cy + 4, 3, 3, 'a2');
   }
 }
-const worldSprite = () => bake('worldmap', WORLD_W * CELL, WORLD_H * CELL, 0, 0, 0, 0, () => {
+const worldSprite = () => bake('worldmap-' + Game.region, WORLD_W * CELL, WORLD_H * CELL, 0, 0, 0, 0, () => {
   for (let y = 0; y < WORLD_H; y++) for (let x = 0; x < WORLD_W; x++) drawWorldCell(x, y);
   for (const l of LOCATIONS) if (!l.hidden) sprite(WORLD_ICONS[l.icon], WORLD_ICON_MAP, l.x * CELL, l.y * CELL);
 });

@@ -13,6 +13,11 @@ const BLIGHT_PER_HP = 3;         // (guess) hard mode: each 3 Blight costs 1 max
    which is the same as earning a quarter less.  coin: coin found or paid to you is cut to this.
    enemyHp, enemySkill, enemyEvasion: what every enemy gains. */
 const HARD = { skills:-10, xpNeeded:4 / 3, coin:.75, enemyHp:1.25, enemySkill:8, enemyEvasion:4 };
+/* New game plus (plus.js): the road walked again by the same hero. Game.plus counts how many times: 0 in a first game.
+   What every enemy gains for EACH time round, on top of hard mode. All (guess).
+     hp: health is multiplied by 1 + this, then hpFlat is added.   dmg, dmgFlat: the same for the damage of every blow.
+     skill, evasion, armour: added.   xp: what it is worth is multiplied by 1 + this.   levels: how far the level cap rises. */
+const PLUS = { hp:1, hpFlat:60, dmg:.4, dmgFlat:6, skill:30, evasion:12, armour:3, xp:1, levels:10 };
 const coinGain = n => Game.hard ? Math.max(1, Math.round(n * HARD.coin)) : n;
 /* Cut the coin in a list of found items (hard mode only). */
 function thinPurse(items){ for (const item of items) if (item.kind === 'stack' && item.key === 'coin') item.n = coinGain(item.n); return items; }
@@ -90,7 +95,7 @@ function resolveAttack(atk, def){
   r.hit = true;
   let dmg = roll(atk.dmg[0], atk.dmg[1]) + (atk.bonus || 0);
   if (d100() <= atk.critChance){ r.crit = true; dmg *= 2; }
-  if (atk.type === 'physical' || atk.type === 'burn') dmg -= (def.protection || def.armour)[atk.type] || 0;
+  if (atk.type === 'physical' || atk.type === 'burn') dmg -= ((def.protection || def.armour)[atk.type] || 0) + (def.conditions && def.conditions.warded ? def.wardArmour || 0 : 0);      // Ward Skin
   if (atk.type === 'toxin')  dmg = Math.floor(dmg * (100 - (def.toxinRes || 0)) / 100);
   if (atk.type === 'arcane') dmg = Math.floor(dmg * (100 - (def.ward || 0)) / 100);
   r.damage = Math.max(1, dmg);
@@ -119,6 +124,25 @@ function perkMods(ch){
 }
 /* Master perks (level:15 in PERKS) stay out of the list until the hero is that level. One you already own always shows. */
 const perksOffered = ch => PERKS.filter(p => !p.level || ch.level >= p.level || hasPerk(ch, p.id));
+/* ---------- learning spells ----------
+   A spell is learned at a level up, if by then you have both the level and the skill it asks for.
+   (So you raise the skill first, and the spell comes with your next level.) At the level cap there
+   is no next level, so there it is checked every time you earn XP. Returns the spells just learned. */
+function learnSpells(ch){
+  const learned = [];
+  for (const id in SPELLS){
+    const s = SPELLS[id];
+    if (!ch.spells.includes(s) && ch.level >= s.level && ch.skills[s.school] >= s.skill){ ch.spells.push(s); learned.push(s); }
+  }
+  ch.spells.sort((a, b) => SKILLS.findIndex(k => k.id === a.school) - SKILLS.findIndex(k => k.id === b.school) || a.level - b.level);
+  return learned;
+}
+/* The next spell of a school this hero has not learned yet, as a line for the sheet. */
+const nextSpell = (ch, school) => Object.values(SPELLS).filter(s => s.school === school && !(ch.spells || []).includes(s)).sort((a, b) => a.level - b.level)[0] || null;
+function nextSpellText(ch, school){
+  const next = nextSpell(ch, school);
+  return next ? ' NEXT SPELL: ' + next.name + ', LEARNED AT A LEVEL UP ONCE YOU ARE LEVEL ' + next.level + ' WITH ' + SKILL_BY_ID[school].name + ' ' + next.skill + '.' : ' YOU KNOW EVERY SPELL OF THIS SCHOOL.';
+}
 /* What a spell costs this hero in Focus. */
 const focusCost = (ch, spell) => Math.max(1, spell.focus - (hasPerk(ch, 'deepFlame') ? 2 : 0));
 function perkNeedText(perk){
@@ -147,7 +171,9 @@ function addBlight(ch, amount){
   ch.hp = Math.min(ch.hp, ch.maxHp);
 }
 
-const LEVEL_CAP = 20;             // (guess)
+const LEVEL_CAP = 20;             // (guess) in a first game. New game plus raises it: always ask levelCap()
+const SHORE_LEVELS = 5;           // (guess) reaching the second map, the Grey Shore, lets you grow this much further (shore.js)
+const levelCap = () => LEVEL_CAP + PLUS.levels * (Game.plus || 0) + (Game.flags.shore ? SHORE_LEVELS : 0);
 const MASTER_LEVEL = 15;          // (guess) the level at which master perks appear. Keep the same as level: in PERKS (data.js)
 /* Add XP and apply any levels it earns. Each level gives health (2 + END / 2)
    and skill points (5 + INT) to spend. Returns how many levels were gained.
@@ -155,15 +181,19 @@ const MASTER_LEVEL = 15;          // (guess) the level at which master perks app
 function grantXp(ch, amount){
   ch.xp += amount;
   let gained = 0;
-  while (ch.level < LEVEL_CAP && ch.xp >= xpForLevel(ch.level + 1)){
+  while (ch.level < levelCap() && ch.xp >= xpForLevel(ch.level + 1)){
     ch.level++; gained++;
     ch.baseMaxHp += ch.hpPerLevel; ch.maxHp += ch.hpPerLevel; ch.hp += ch.hpPerLevel;
     ch.pointsToSpend += ch.skillPoints;
-    if (ch.level % 3 === 0 || ch.level === LEVEL_CAP) ch.perksToPick++;            // a perk at levels 3, 6, 9 ... and a last one at the cap
+    if (ch.level % 3 === 0 || ch.level === levelCap()) ch.perksToPick++;            // a perk at levels 3, 6, 9 ... and a last one at the cap
   }
+  if (gained || ch.level >= levelCap()) announceSpells(learnSpells(ch));
   if (gained) playSound('levelUp');
   if (gained) for (const a of livingParty()) scaleAlly(a, ch.level);       // party.js: companions grow with you
   return gained;
+}
+function announceSpells(learned){
+  for (const s of learned){ if (world) say(world, 'NEW SPELL LEARNED: ' + s.name + '. ' + s.about, 'm2'); toast('NEW SPELL: ' + s.name); playSound('quest'); }
 }
 /* Raising a skill gets dearer the better you already are, so early levels come
    quickly and mastery takes a whole career. One raise is +1, or +2 if the skill
@@ -183,7 +213,7 @@ function createCharacter(build){
     weapons: o.weapons.map(id => ({ def: WEAPONS[id], loaded: WEAPONS[id].mag || 0,
                                     count: WEAPONS[id].thrown ? (o.knives || 0) : 0 })),
     active: 0, ammo: { rounds:0, cells:0, ...o.ammo }, items: {...o.items},
-    spells: SKILLS.filter(s => s.spell && build.tags.includes(s.id)).map(s => SPELLS[s.spell]),
+    spells: [],                      // learned as you level: see learnSpells
     blight: 0, pointsToSpend: 0, perks: [], perksToPick: 0
   };
   if (ch.weapons.length < 2) ch.weapons.push({ def: WEAPONS.fists, loaded:0, count:0 });   // two weapon slots

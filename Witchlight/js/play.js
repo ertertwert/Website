@@ -39,6 +39,7 @@ Screens.play = function(dt){
   if (hover && Input.click){
     if (hover.type === 'move' && !hover.tooFar) heroWalk(w, hover.path);
     if (hover.type === 'attack') heroAttack(w, hover.target);
+    if (hover.type === 'ambush' && !hover.why) heroAmbush(w, hover.target);
     if (hover.type === 'cast') heroCast(w, hover.spell, hover.target);
     if (hover.type === 'loot' && !hover.blocked) openContainer(w, hover.box, hover.path);
     if (hover.type === 'talk') openTalk(w, hover.npc, hover.path);
@@ -57,11 +58,8 @@ async function openContainer(w, box, path){
   if (w.mode !== 'explore' || tileDist(w.hero, box) > 1 || w.busy) return;
   if (box.code === '%'){ openStash(w, box); return; }                 // home.js
   if (box.code === 'd'){ useConsole(w, box); return; }
-  if (box.lock){
-    const why = lockBlocker(w.hero, box);
-    if (why){ playSound('locked'); say(w, 'THE ' + box.name + ' IS LOCKED. ' + why + '.', 'h3'); return; }
-    box.lock = 0; playSound('lockpick'); say(w, 'YOU PICK THE LOCK ON THE ' + box.name + '.', 'b3');
-  }
+  if (box.lock && !pickLock(w, box)) return;
+  if (box.trap) springTrap(w, box);
   playSound('open');
   Loot.container = box; App.overlay = 'loot';
 }
@@ -80,7 +78,7 @@ function useConsole(w, box){
   let xp = CONSOLE_XP, stopped = 0, hurtBoss = null;
   for (const e of w.enemies) if (e.alive && e.def.machine){
     if (e.def.boss){ e.hp = Math.ceil(e.hp / 2); hurtBoss = e; }
-    else { e.alive = false; e.hp = 0; stopped++; xp += e.def.xp >> 1; questEvent('kill', e); }
+    else { e.alive = false; e.hp = 0; stopped++; xp += e.xp >> 1; questEvent('kill', e); }
   }
   Game.flags['console_' + w.area.id] = true;         // quests can ask whether a place's console has been woken
   const up = grantXp(ch, xp);
@@ -89,10 +87,50 @@ function useConsole(w, box){
     + (hurtBoss ? 'THE ' + hurtBoss.name + ' SHUDDERS AS ITS FURNACE VENTS: HALF ITS HEALTH IS GONE. ' : '')
     + (!stopped && !hurtBoss ? 'NOTHING ON THIS FLOOR IS LISTENING. ' : '') + '+' + xp + ' XP.' + (up ? ' YOU REACH LEVEL ' + ch.level + '!' : ''), 'm2');
 }
-/* A locked container needs lockpicks and enough Locks + Traps. Returns what is missing, or null. */
+/* ---------- locks and traps ----------
+   Picking a lock is a roll of the dice: even odds when your Locks + Traps equals the lock,
+   and 1% better or worse for every point of difference, from 5% to 95%.
+   Each try takes LOCK_MINUTES. Miss by more than LOCK_SNAP and the pick breaks. A lock more
+   than LOCK_REACH points above your skill cannot even be tried. All (guess). */
+const LOCK_MINUTES = 10, LOCK_SNAP = 35, LOCK_REACH = 30;
+const lockChance = (ch, level) => clamp(50 + ch.skills.locks - level, 5, 95);
+/* One try at a lock. Returns true if it opened. */
+function pickLock(w, box){
+  const ch = w.hero, why = lockBlocker(ch, box);
+  if (why){ playSound('locked'); say(w, 'THE ' + box.name + ' IS LOCKED. ' + why + '.', 'h3'); return false; }
+  const chance = lockChance(ch, box.lock), rolled = d100(), odds = ' (ROLLED ' + rolled + ', NEEDED ' + chance + ')';
+  w.clock += LOCK_MINUTES;
+  if (rolled <= chance){
+    const xp = Math.round(box.lock / 2), up = grantXp(ch, xp);
+    box.lock = 0; playSound('lockpick');
+    say(w, 'YOU PICK THE LOCK ON THE ' + box.name + '. +' + xp + ' XP.' + odds + (up ? ' YOU REACH LEVEL ' + ch.level + '!' : ''), 'b3');
+    return true;
+  }
+  playSound('locked');
+  if (rolled > chance + LOCK_SNAP){
+    setStack(ch, 'lockpicks', stackCount(ch, 'lockpicks') - 1); refreshCharacter(ch);
+    say(w, 'THE PICK SNAPS IN THE LOCK. ' + stackCount(ch, 'lockpicks') + ' LEFT.' + odds, 'h3');
+  } else say(w, 'THE LOCK HOLDS. TRY AGAIN.' + odds, 'c4');
+  return false;
+}
+/* A trapped container: the same skill, one roll. Beat it and the trap is disarmed; fail and it goes off.
+   It never kills outright, but it can leave you on 1 health. */
+function springTrap(w, box){
+  const ch = w.hero, chance = lockChance(ch, box.trap), rolled = d100(), odds = ' (ROLLED ' + rolled + ', NEEDED ' + chance + ')';
+  if (rolled <= chance){
+    const xp = Math.round(box.trap / 2), up = grantXp(ch, xp);
+    say(w, 'A WIRE, AND A FLASK OF SOMETHING BEHIND IT. YOU DISARM THE TRAP. +' + xp + ' XP.' + odds + (up ? ' YOU REACH LEVEL ' + ch.level + '!' : ''), 'b3');
+  } else {
+    const dmg = Math.min(ch.hp - 1, roll(8, 16) + Math.floor(box.trap / 5));
+    ch.hp -= dmg; ch.shake = 220; playSound('ouch');
+    say(w, 'A TRAP! FIRE BURSTS FROM THE ' + box.name + ' FOR ' + dmg + '.' + odds, 'h3'); floater(w, ch, '-' + dmg, 'h3');
+  }
+  box.trap = 0;
+}
+/* A locked container needs lockpicks, and a lock within reach of your skill. Returns what is missing, or null. */
 function lockBlocker(ch, box){
   if (!stackCount(ch, 'lockpicks')) return 'NEEDS LOCKPICKS';
-  if (ch.skills.locks < box.lock) return 'NEEDS LOCKS + TRAPS ' + box.lock + ' (YOURS ' + ch.skills.locks + ')';
+  if (ch.skills.locks < box.lock - LOCK_REACH) return 'BEYOND YOUR SKILL: NEEDS LOCKS + TRAPS ' + (box.lock - LOCK_REACH) + ' TO TRY (YOURS ' + ch.skills.locks + ')';
   return null;
 }
 
@@ -109,7 +147,13 @@ function findHover(w, ox, oy, z = 1){
   const over = (x, y, wide, high) => mx >= x && mx < x + wide && my >= y && my < y + high;
   /* an enemy's picture is taller than its tile, so test the picture first */
   const enemy = w.enemies.filter(e => e.alive).sort((a, b) => (b.i + b.j) - (a.i + a.j)).find(e => {
-    const [sx, sy] = actorScreen(e, ox, oy); return e.def.look ? over(sx - 7, sy - 27, 14, 30) : e.def.big ? over(sx - 19, sy - 22, 38, 25) : over(sx - 12, sy - 14, 24, 17); });
+    const [sx, sy] = actorScreen(e, ox, oy); const size = enemySize(e.def); return over(sx - size.wide / 2, sy - size.high, size.wide, size.high + 3); });
+  /* an enemy that has not noticed you can be ambushed, if your weapon reaches it */
+  if (enemy && !combat && !w.result && w.mode === 'explore'){
+    const d = hero.weapons[hero.active].def, dist = tileDist(hero, enemy);
+    const why = d.range === 1 ? (dist > 1 ? 'TOO FAR FOR A MELEE AMBUSH' : null) : !hasLineOfSight(w, hero, enemy) ? 'NO LINE OF SIGHT' : dist > d.range * 2 ? 'OUT OF RANGE' : null;
+    return { type:'ambush', target:enemy, why };
+  }
   if (enemy && combat){
     if (w.casting !== null){ const spell = hero.spells[w.casting]; return { type:'cast', target:enemy, spell, ...spellOptions(w, spell, enemy) }; }
     return { type:'attack', target:enemy, ...attackOptions(w, enemy) };
@@ -144,12 +188,13 @@ function hoverHint(w, h){
   if (h.type === 'loot' && h.box.code === '%') return Game.flags.home ? 'YOUR STRONGBOX: CLICK TO STORE THINGS OR SLEEP' : 'A HOUSE FOR SALE. ASK WARDEN OSK AT THE GATE';
   if (h.type === 'loot' && h.box.code === 'd') return h.blocked ? 'OLD-WORLD CONSOLE: FINISH THE FIGHT FIRST' : !h.box.machine ? 'OLD-WORLD CONSOLE: DARK'
     : 'OLD-WORLD CONSOLE: ' + (w.hero.skills.machine < h.box.machine ? 'NEEDS MACHINE LORE ' + h.box.machine + ' (YOURS ' + w.hero.skills.machine + ')' : 'CLICK TO ORDER THE MACHINES HERE TO STAND DOWN');
-  if (h.type === 'loot' && h.box.lock && !h.blocked) return h.box.name + ': LOCKED. ' + (lockBlocker(w.hero, h.box) || 'CLICK TO PICK THE LOCK');
+  if (h.type === 'loot' && h.box.lock && !h.blocked) return h.box.name + ': LOCKED. ' + (lockBlocker(w.hero, h.box) || 'CLICK TO TRY THE LOCK: ' + lockChance(w.hero, h.box.lock) + '%, ' + LOCK_MINUTES + ' MINUTES A TRY');
   if (h.type === 'loot') return h.box.name + (h.blocked ? ': FINISH THE FIGHT FIRST' : h.box.items.length ? ': CLICK TO OPEN' : ': EMPTY');
   if (h.type === 'move' && h.exit && !h.tooFar) return w.mode === 'combat' ? 'BREAK AWAY: ' + h.path.length + ' AP, IF NO ENEMY IS NEXT TO YOU' : 'LEAVE FOR THE WORLD MAP';
   if (h.type === 'move' && h.stairs && w.mode !== 'combat') return (h.stairs === '>' ? 'STAIRS DOWN TO ' : 'STAIRS UP TO ') + AREAS[w.area.stairs[h.stairs]].floor;
   if (h.type === 'move') return w.mode !== 'combat' ? null : (h.tooFar ? 'TOO FAR: ' : 'MOVE: ') + h.path.length + ' AP';
   const t = h.target, head = t.name + ' ' + t.hp + '/' + t.maxHp + ' - ';
+  if (h.type === 'ambush') return head + 'UNAWARE. ' + (h.why || 'CLICK TO AMBUSH: YOU ACT FIRST, +' + AMBUSH_HIT + ' TO HIT, +' + ambushCrit(w.hero) + '% CRITICAL');
   if (h.why) return head + h.why;
   const what = h.type === 'cast' ? h.spell.name : h.weapon.def.name, cost = h.type === 'cast' ? h.spell.ap : h.cost;
   return head + what + ' ' + h.chance + '%' + (h.cover ? ' (IN COVER)' : '') + ' - ' + cost + ' AP';
@@ -195,9 +240,9 @@ function drawWorld(w, ox, oy, hover){
     const [sx, sy] = actorScreen(a, ox, oy);
     if (!a.alive){ if (a.kind === 'enemy'){ rect(sx - 4, sy, 8, 2, 'c1'); rect(sx - 2, sy - 1, 5, 1, 'c2'); px(sx + 1, sy - 1, 'h2'); } continue; }
     const jolt = a.shake > 0 ? ((a.shake / 45 | 0) % 2 ? 1 : -1) : 0;
-    const big = a.kind === 'enemy' && a.def.big;                     // an ashmaw: a much larger picture and shadow
+    const big = a.kind === 'enemy' && enemySize(a.def).wide >= 28;   // the largest enemies cast a larger shadow
     things.push({ depth: a.x + a.y + .5, x: sx + jolt, y: sy, shadow: true, big, flip: a.facing > 0,
-      sprite: () => a.kind === 'hero' ? heroSprite(lookOf(a), a.walkFrame || 0) : a.kind === 'npc' ? heroSprite(a.person.look) : a.kind === 'ally' || a.def.look ? heroSprite(a.def.look, a.walkFrame || 0) : big ? ashmawSprite(a.walkFrame || 0, a.def.tint) : houndSprite(a.walkFrame || 0, a.def.tint) });
+      sprite: () => a.kind === 'hero' ? heroSprite(lookOf(a), a.walkFrame || 0) : a.kind === 'npc' ? heroSprite(a.person.look) : a.kind === 'ally' ? heroSprite(a.def.look, a.walkFrame || 0) : enemySprite(a.def, a.walkFrame || 0) });          // beasts.js
   }
   things.sort((p, q) => p.depth - q.depth);
   for (const t of things) if (t.shadow) stamp(t.big ? bigShadowSprite() : shadowSprite(), t.x + 3, t.y + 1);
@@ -214,9 +259,10 @@ function drawWorld(w, ox, oy, hover){
   }
   if (combat) for (const e of w.enemies) if (e.alive){
     const [sx, sy] = actorScreen(e, ox, oy);
-    const top = e.def.look ? sy - 33 : e.def.big ? sy - 29 : sy - 21;                 // people stand taller than hounds
+    const top = sy - enemySize(e.def).high - 6;                                        // just above its picture, however tall that is
     rect(sx - 9, top, 18, 3, 'k'); rect(sx - 8, top + 1, Math.ceil(16 * e.hp / e.maxHp), 1, 'h3');
-    if (e.conditions.frightened) text('FEAR', sx - 7, top - 7, 'm3');
+    const cond = Object.keys(e.conditions).find(name => CONDITIONS[name]);
+    if (cond) textCentre(CONDITIONS[cond].tag, sx, top - 7, 'm3');
   }
   for (const s of w.shots){
     const sx = ox + (s.x - s.y) * 16, sy = oy + (s.x + s.y) * 8 - 13;
@@ -286,17 +332,18 @@ function drawHud(w){
 
 /* The spell list that opens above the CAST button: one row per spell with its
    cost, or the reason it cannot be cast right now. Click a row or press its number. */
-function spellMenuRect(w){ const h = w.hero.spells.length * 13 + 15; return [190, HUD_Y - h - 2, 192, h]; }
+const spellRow = w => w.hero.spells.length > 9 ? 11 : 13;       // a long spell list closes up so it still fits
+function spellMenuRect(w){ const h = w.hero.spells.length * spellRow(w) + 15; return [190, Math.max(2, HUD_Y - h - 2), 192, h]; }
 function drawSpellMenu(w){
   const hero = w.hero, [x, y, width, h] = spellMenuRect(w), combat = w.mode === 'combat';
   frame(x, y, width, h, 'u1');
   text('SPELLS', x + 6, y + 5, 'b3'); textRight('CLICK ONE, OR PRESS ITS NUMBER', x + width - 6, y + 5, 'c3');
   hero.spells.forEach((spell, n) => {
-    const ry = y + 12 + n * 13, why = spellBlocker(w, spell), hover = pointerIn(x + 2, ry, width - 4, 13);
-    if (hover){ rect(x + 2, ry, width - 4, 13, 'u3'); Input.hint = spell.about; Input.cursor = 'pointer'; }
-    text((n + 1) + ' ' + spell.name, x + 6, ry + 4, why ? 'c3' : hover ? 'm3' : 'm2');
+    const step = spellRow(w), ry = y + 12 + n * step, why = spellBlocker(w, spell), hover = pointerIn(x + 2, ry, width - 4, step);
+    if (hover){ rect(x + 2, ry, width - 4, step, 'u3'); Input.hint = spell.about; Input.cursor = 'pointer'; }
+    text((n < 9 ? n + 1 + ' ' : '  ') + spell.name, x + 6, ry + (step >> 1) - 2, why ? 'c3' : hover ? 'm3' : 'm2');
     const cost = (combat ? spell.ap + ' AP' : 'NO AP') + ', ' + focusCost(hero, spell) + ' FOCUS';
-    textRight(why || cost, x + width - 6, ry + 4, why ? 'h3' : 'w');
+    textRight(why || cost, x + width - 6, ry + (step >> 1) - 2, why ? 'h3' : 'w');
     if (hover && Input.click) chooseSpell(w, n);
   });
 }

@@ -70,4 +70,8 @@ companions, saved games and two three-floor dungeons.
 - The main quest: `js/story.js`. Someone who can be asked about the lamp gets `lampOption(reply, effect)` in their options in `js/town.js`; `markPlaces(...)` puts places on the map.
 - A big beast: `big:true` on the enemy in `js/data.js` draws it with `ashmawSprite` (`js/art.js`). `trophy:'talon'` gives a stack when it dies.
 - How dangerous the far wilds are: `FAR_EAST`, `FAR_SOUTH` and `pickFoes` in `js/worldmap.js`.
+- A spell: one entry in `SPELLS` in `js/data.js`, with the `level` and `skill` it needs. `learnSpells` in `js/rules.js` hands it out at a level up; `heroCast` in `js/combat.js` is what each `kind` does.
+- A lock or a trap: `lock:N` and `trap:N` on a loot entry. The dice are `lockChance`, `pickLock` and `springTrap` in `js/play.js`.
+- Tuning and salvage (Tinkering): `tuneWeapon` and `salvageItem` near the top of `js/inventory.js`.
+- Ambushing an unaware enemy (Sneak): `heroAmbush`, `AMBUSH_HIT` and `ambushCrit` in `js/combat.js`.
 - A rule change: `js/rules.js`. Values marked `(guess)` are not in the rules doc yet.

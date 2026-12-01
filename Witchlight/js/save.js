@@ -34,7 +34,7 @@ function packWorld(w){
     enemies: w.enemies.map(e => ({ id:enemyId(e.def), i:e.i, j:e.j, hp:e.hp, maxHp:e.maxHp, alive:e.alive })),
     clearedAt: w.clearedAt ?? null, restocks: w.restocks || 0,                // for places that fill up again (worldmap.js)
     npcs: w.npcs.map(n => ({ id:n.id, i:n.i, j:n.j })),
-    containers: w.containers.map(c => ({ i:c.i, j:c.j, code:c.code, name:c.name, items:c.items, lock:c.lock || 0, machine:c.machine || 0, dropped:!!c.dropped }))
+    containers: w.containers.map(c => ({ i:c.i, j:c.j, code:c.code, name:c.name, items:c.items, lock:c.lock || 0, trap:c.trap || 0, machine:c.machine || 0, dropped:!!c.dropped }))
   };
 }
 /* Build the place fresh from its map, then put back what the save remembers. */
@@ -45,7 +45,11 @@ function unpackWorld(data, area){
   /* a save from before places filled up again: an emptied place starts its count from now */
   w.restocks = data.restocks || 0;
   w.clearedAt = data.clearedAt ?? (w.enemies.length && !w.enemies.some(e => e.alive) ? Game.clock : null);
+  const mapped = w.npcs;                           // the people the map puts here today
   w.npcs = data.npcs.map(n => newNpc(n.id, n.i, n.j));
+  /* someone who moved into town after this save was made is kept, like the containers below */
+  /* (companions are left out: when one is missing from a save it is because they are walking with you) */
+  for (const n of mapped) if (!COMPANIONS[n.id] && !w.npcs.some(o => o.id === n.id)) w.npcs.push(n);
   const fresh = w.containers;                      // as the map builds them today
   w.containers = data.containers;
   /* a container added to the map after this save was made (your strongbox, say) is kept */
@@ -59,7 +63,7 @@ function packGame(){
   return {
     hero:Game.hero, clock: inPlace ? w.clock : Game.clock, pos:Game.pos, known:Game.known, shops:Game.shops, quests:Game.quests,
     learned:Game.learned, flags:Game.flags, kills:Game.kills, encounters:Game.encounters,
-    hard:!!Game.hard, permadeath:!!Game.permadeath,
+    hard:!!Game.hard, permadeath:!!Game.permadeath, plus:Game.plus || 0, region:Game.region,
     party: Game.party.map(a => ({ id:a.id, hp:a.hp })),                      // companions are rebuilt from COMPANIONS on loading
     areas: Object.fromEntries(Object.keys(Game.areas).map(id => [id, packWorld(Game.areas[id])])),
     screen: App.screen,
@@ -71,6 +75,8 @@ function packGame(){
 function unpackGame(g, slot){
   tweens.length = 0;                               // drop any animation still running in the game being replaced
   const hero = g.hero, at = { i:hero.i, j:hero.j, facing:hero.facing };
+  Game.plus = g.plus || 0;
+  useRegion(g.region);             // worldmap.js: which map you are on. A save from before there were two is on the first.
   Game.hard = !!g.hard; Game.permadeath = !!g.permadeath;          // before any enemy is rebuilt: hard mode changes them. Older saves have neither.
   Object.assign(Game, { hero, clock:g.clock, pos:g.pos, areas:{}, known:g.known, shops:g.shops, quests:g.quests, learned:g.learned,
     party:[], flags:g.flags, kills:g.kills, encounters:g.encounters, slot });
@@ -91,6 +97,8 @@ function unpackGame(g, slot){
   }
   Object.assign(WorldMap, { busy:false, event:null, x:g.pos.x, y:g.pos.y, hover:null, look:{ x:0, y:0 } });
   Pack.selected = null; Pack.menu = null; Pack.page = 0;
+  announceSpells(learnSpells(hero));      // rules.js: a hero saved before spells were learned by level catches up now
+  trustOldSave();                  // gossip.js: shopkeepers you already know stay friendly
   beginStory();                    // story.js: a game saved before the main quest existed gets the dream now
 }
 
@@ -106,7 +114,7 @@ function saveBlocker(){
 /* The line shown for a save in the list. */
 function saveLabel(){
   const ch = Game.hero, clock = App.screen === 'play' ? world.clock : Game.clock, here = locationAt(Game.pos.x, Game.pos.y);
-  return { name:ch.name, level:ch.level, origin:ch.origin.name, day:(clock / 1440 | 0) + 1, time:clockText(clock),
+  return { name:ch.name, level:ch.level, origin:ch.origin.name + (Game.plus ? ', NEW GAME PLUS' + (Game.plus > 1 ? ' ' + Game.plus : '') : ''), day:(clock / 1440 | 0) + 1, time:clockText(clock),
     place: App.screen === 'play' ? world.area.name : here ? 'OUTSIDE ' + here.name : WORLD_NAME };
 }
 /* Storage can be switched off or full, so every use is wrapped: the game must keep running without it. */

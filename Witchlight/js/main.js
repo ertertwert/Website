@@ -84,7 +84,9 @@ function pointerTo(e){
 }
 canvas.addEventListener('pointermove', pointerTo);
 canvas.addEventListener('pointerdown', e => { pointerTo(e); firstGesture();        // read the pointer before fullscreen moves the canvas
-  if (e.button === 2) Input.rightClick = true; else Input.click = true; });
+  if (e.button === 2) Input.rightClick = true; else { Input.click = true; Input.down = true; canvas.setPointerCapture(e.pointerId); } });      // down: the button is being held (for dragging); capture: we still hear about it if the pointer leaves the canvas
+addEventListener('pointerup', () => { Input.down = false; });
+addEventListener('pointercancel', () => { Input.down = false; });
 canvas.addEventListener('dblclick', e => { pointerTo(e); Input.doubleClick = true; });
 canvas.addEventListener('wheel', e => { e.preventDefault(); Input.wheel += Math.sign(e.deltaY); }, { passive:false });      // the world map zooms with it
 canvas.addEventListener('contextmenu', e => e.preventDefault());      // right click is ours: it opens the pack, and item menus inside it
@@ -122,18 +124,18 @@ function frameLoop(now){
     Input.blocked = false; Input.click = click;
     /* the click that opened a panel this frame must not also press a button inside it */
     if (App.overlay !== wasOpen) Input.click = Input.doubleClick = Input.rightClick = false;
-    if (Input.keys.includes('Escape')) App.overlay = null; else Overlays[App.overlay]();
+    if (Input.keys.includes('Escape') && App.overlay !== 'ending') App.overlay = null; else Overlays[App.overlay]();      // the ending is closed only by its own buttons
   } else if (Input.keys.includes('Escape')){
     if (aiming){ world.casting = null; world.spellMenu = false; } else App.overlay = 'options';
   }
   /* Right click opens the pack, like pressing I, and closes any menu that is open.
      (Inside the pack it is the item menu, or closes the pack when not on an item.) */
   if (inGame && !wasOpen && !App.overlay && Input.rightClick) App.overlay = 'pack';
-  else if (wasOpen && wasOpen !== 'pack' && App.overlay === wasOpen && Input.rightClick) App.overlay = null;      // any other menu: right click closes it
+  else if (wasOpen && wasOpen !== 'pack' && wasOpen !== 'ending' && App.overlay === wasOpen && Input.rightClick) App.overlay = null;      // any other menu: right click closes it
   /* Tab opens the character sheet, I the pack, J the journal and K crafting; the same key closes it again. */
   if (inGame) for (const key of Input.keys){
     const panel = HOTKEYS[key.toLowerCase()];
-    if (panel && !['loot', 'options', 'levelup', 'talk', 'shop', 'saves', 'train', 'stash', 'vision'].includes(wasOpen)) App.overlay = wasOpen === panel ? null : panel;
+    if (panel && !['loot', 'options', 'levelup', 'talk', 'shop', 'saves', 'train', 'stash', 'vision', 'ending'].includes(wasOpen)) App.overlay = wasOpen === panel ? null : panel;
     if (key.toLowerCase() === 'l' && !wasOpen && world.mode === 'explore' && !world.result && !WorldMap.event) openLevelUp();
   }
   /* a quiet sound whenever a panel opens or closes, and the music follows where you are */

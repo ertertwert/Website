@@ -36,6 +36,16 @@
      sunkenfoundry.mp3  The Sunken Foundry, all floors      -> dungeon.mp3
      kingsbarrow.mp3    The Hollow King's Barrow, all floors -> dungeon.mp3
 
+   THE GREY SHORE, THE SECOND MAP (these places are listed in js/shoreplaces.js)
+     shore.mp3          the Grey Shore world map     -> world.mp3
+     lanternquay.mp3    Lantern Quay                 -> town.mp3
+     undercroft.mp3     The Undercroft               -> town.mp3
+     eelhouse.mp3       The Eel-House                -> wilds.mp3
+     wreckerscove.mp3   The Wreckers' Cove           -> wilds.mp3
+     drownedquarter.mp3 The Drowned Quarter, both floors -> dungeon.mp3
+     lampworks.mp3      The Lampworks, both floors   -> dungeon.mp3
+     sisterlamp.mp3     The Sister Lamp, all floors  -> dungeon.mp3
+
    SPECIFIC PLACES ON THE WORLD MAP (play while their pop-up is open)
      hanginglamps.mp3   The Hanging Lamps            -> world.mp3
      listeningstone.mp3 The Listening Stone          -> world.mp3
@@ -52,6 +62,7 @@
 
    OTHER (optional)
      death.mp3          after you die                -> silence
+     ending.mp3         the pages at the end of the main quest -> title.mp3
      wilds.mp3 and cave.mp3 fall back to world.mp3 and dungeon.mp3 if missing.
 
    To give a NEW place music, add a line for its area id to MUSIC_PLACES below.
@@ -85,8 +96,10 @@ function musicWanted(){
   if (App.screen === 'title' || App.screen === 'creation') return ['title'];
   if (App.screen === 'worldmap'){
     const here = locationAt(Game.pos.x, Game.pos.y), site = WorldMap.event && here && MUSIC_SITES[here.id];
-    return site ? [site, 'world'] : ['world'];
+    const own = REGIONS[Game.region].music;                                        // another map can have its own travelling music
+    return [...(site ? [site] : []), ...(own ? [own] : []), 'world'];
   }
+  if (App.overlay === 'ending') return ['ending', 'title'];                      // the pages at the end of the main quest
   const [own, kind] = MUSIC_PLACES[world.area.id] || ['road', 'wilds'];          // anything not listed is a random encounter's road
   const place = [own, kind, ...(MUSIC_FALLBACK[kind] || [])];
   if (world.result === 'dead') return ['death', 'none'];

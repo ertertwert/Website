@@ -47,10 +47,10 @@ saltmouth:{ id:'saltmouth', name:'SALTMOUTH', town:true,
 "..............",
 "......l.......",
 "wwwww...wwwww.",
-"w..D....w.c...",
+"w..D....w.cJ..",
 "w.bb....w....s",
 ".............."],
-  people:{ Q:'brine', C:'vale', D:'hob', O:'sul', E:'ember' }},
+  people:{ Q:'brine', C:'vale', D:'hob', O:'sul', E:'ember', J:'iri' }},
 
 /* ---------- wild places ---------- */
 hold:{ id:'hold', name:'THE REAVER HOLD',
@@ -86,7 +86,7 @@ hold:{ id:'hold', name:'THE REAVER HOLD',
 "X............X",
 "....s.....r..."],
   loot:{
-    L:{ name:"CHIEF'S WAR CHEST", lock:55, items:() => [makeArmour('reaverMail'), makeHead('reaverHelm'), makeStack('coin', 150), makeStack('rounds', 20)] },
+    L:{ name:"CHIEF'S WAR CHEST", lock:55, trap:50, items:() => [makeArmour('reaverMail'), makeHead('reaverHelm'), makeStack('coin', 150), makeStack('rounds', 20)] },
     c:{ name:'PLUNDER',           items:() => [makeWeapon('scattergun'), makeStack('rounds', 10), makeStack('bandage', 3), makeStack('tar', 2)] }
   }},
 glassfield:{ id:'glassfield', name:'THE GLASSFIELD',
@@ -206,7 +206,7 @@ foundry2:{ id:'foundry2', name:'THE SUNKEN FOUNDRY', floor:'THE GALLERIES', stai
 "#............."],
   loot:{
     d:{ name:'OLD-WORLD CONSOLE', machine:55, items:() => [] },
-    L:{ name:"OVERSEER'S LOCKER", lock:55, items:() => [makeWeapon('scattergun'), makeStack('rounds', 12), makeStack('scrap', 3)] },
+    L:{ name:"OVERSEER'S LOCKER", lock:55, trap:50, items:() => [makeWeapon('scattergun'), makeStack('rounds', 12), makeStack('scrap', 3)] },
     c:{ name:'COOLANT CRATE',     items:() => [makeStack('cells', 1), makeStack('salve', 1), makeStack('tar', 1)] }
   }},
 foundry3:{ id:'foundry3', name:'THE SUNKEN FOUNDRY', floor:'THE HEART', stairs:{ '<':'foundry2' },
@@ -298,6 +298,6 @@ kingbarrow3:{ id:'kingbarrow3', name:"THE HOLLOW KING'S BARROW", floor:'THE THRO
 "#............."],
   loot:{
     q:{ name:"THE KING'S COFFIN", items:() => [makeWeapon('kingsBlade'), makeHead('crown'), makeStack('coin', 120)] },
-    L:{ name:'GRAVE GOODS',       lock:60, items:() => [makeStack('glass', 2), makeStack('cells', 1), makeStack('tonic', 1), makeStack('coin', 50)] }
+    L:{ name:'GRAVE GOODS',       lock:60, trap:55, items:() => [makeStack('glass', 2), makeStack('cells', 1), makeStack('tonic', 1), makeStack('coin', 50)] }
   }}
 });
