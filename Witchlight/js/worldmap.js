@@ -158,7 +158,7 @@ const ZOOMS = [1, ZOOM_OUT, 1];                                // ZOOM_OUT is in
 useRegion('reach');
 
 function startGame(ch, choices = {}){
-  Game.hard = !!choices.hard; Game.permadeath = !!choices.permadeath;          // chosen at creation, fixed for the whole game
+  Game.hard = !!choices.hard; Game.permadeath = !!choices.permadeath; Game.spellBlight = !!choices.spellBlight;          // chosen at creation, fixed for the whole game
   Game.plus = choices.plus || 0;                                               // how many times this hero has walked the road before (plus.js)
   Object.assign(Game, { hero:ch, clock:17 * 60 + 30, pos:{ x:6, y:2 }, areas:{}, known:{ ruin:true }, shops:{}, quests:{}, learned:{}, party:[], flags:{ talk2:true }, kills:{}, encounters:0, slot:null });
   Object.assign(WorldMap, { busy:false, event:null, x:6, y:2, hover:null });

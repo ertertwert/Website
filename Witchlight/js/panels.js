@@ -202,19 +202,18 @@ const Overlays = {
     const offOn = [['OFF', false], ['ON', true]], loud = [['OFF', 0], ['LOW', .33], ['MID', .66], ['HIGH', 1]];
     row('LIGHT', 22, [['AUTO','auto'],['DAY','day'],['NIGHT','night']], Settings.light, v => { Settings.light = v; saveSettings(); },
       'AUTO FOLLOWS THE GAME CLOCK: DAY COLOURS UNTIL 19:00, THEN WITCHLIGHT.');
-    row('SPELL BLIGHT', 38, offOn, Settings.spellBlight, v => { Settings.spellBlight = v; saveSettings(); },
-      'HARDER. EVERY SPELL LEAVES BLIGHT IN THE CASTER, AND EACH ' + BLIGHT_PER_HP + ' BLIGHT COSTS 1 MAX HEALTH.');
-    /* hard mode and permadeath are chosen when a game is started and cannot be changed afterwards */
-    if (pointerIn(76, 52, 232, 15)){ rect(76, 52, 232, 15, 'u2'); about = 'HARD MODE AND PERMADEATH ARE CHOSEN WHEN YOU START A NEW GAME. THEY CANNOT BE CHANGED AFTERWARDS.'; }
-    text('THIS GAME', 82, 57, 'w');
-    text(!playing ? 'CHOSEN AT NEW GAME' : (Game.hard ? 'HARD' : 'NORMAL') + (Game.permadeath ? ', PERMADEATH' : ', DEATH NOT PERMANENT') + (Game.plus ? ', PLUS ' + Game.plus : ''), 150, 57, playing && (Game.hard || Game.permadeath) ? 'h3' : 'c3');
-    row('FULLSCREEN', 68, offOn, isFullscreen(), v => setFullscreen(v), 'FILL THE WHOLE SCREEN. F TOGGLES IT AT ANY TIME. HOLD ESC TO LEAVE.');       // main.js
-    if (pointerIn(76, 82, 232, 15)){ rect(76, 82, 232, 15, 'u2'); about = 'V CHANGES THE SIZE AT ANY TIME. WHOLE-NUMBER SIZES KEEP THE PIXELS CRISP.'; }
-    text('SCREEN SIZE', 82, 87, 'w');
-    if (uiButton(150, 84, 146, sizeLabel())) nextSize();
-    row('CRT FILTER', 100, offOn, Settings.crt, v => setCrt(v), 'MAKES THE GAME LOOK LIKE AN OLD GLASS SCREEN: SCANLINES, A SOFT GLOW AND DARK CORNERS. C TOGGLES IT AT ANY TIME.');       // main.js
-    row('SOUND', 116, loud, Settings.sound, v => { Settings.sound = v; saveSettings(); playSound('hit'); }, 'HOW LOUD THE SOUND EFFECTS ARE.');
-    row('MUSIC', 132, loud, Settings.music, v => { Settings.music = v; saveSettings(); },
+    /* hard mode, permadeath and spell blight are chosen when a game is started and cannot be changed afterwards */
+    if (pointerIn(76, 37, 232, 15)){ rect(76, 37, 232, 15, 'u2'); about = 'HARD MODE, PERMADEATH AND SPELL BLIGHT ARE CHOSEN WHEN YOU START A NEW GAME. THEY CANNOT BE CHANGED AFTERWARDS.'; }
+    text('THIS GAME', 82, 42, 'w');
+    const chosen = [Game.hard && 'HARD', Game.permadeath && 'PERMADEATH', Game.spellBlight && 'SPELL BLIGHT', Game.plus && 'PLUS ' + Game.plus].filter(Boolean);
+    text(!playing ? 'CHOSEN AT NEW GAME' : chosen.join(', ') || 'NORMAL', 150, 42, playing && chosen.length ? 'h3' : 'c3');
+    row('FULLSCREEN', 53, offOn, isFullscreen(), v => setFullscreen(v), 'FILL THE WHOLE SCREEN. F TOGGLES IT AT ANY TIME. HOLD ESC TO LEAVE.');       // main.js
+    if (pointerIn(76, 67, 232, 15)){ rect(76, 67, 232, 15, 'u2'); about = 'V CHANGES THE SIZE AT ANY TIME. WHOLE-NUMBER SIZES KEEP THE PIXELS CRISP.'; }
+    text('SCREEN SIZE', 82, 72, 'w');
+    if (uiButton(150, 69, 146, sizeLabel())) nextSize();
+    row('CRT FILTER', 85, offOn, Settings.crt, v => setCrt(v), 'MAKES THE GAME LOOK LIKE AN OLD GLASS SCREEN: SCANLINES, A SOFT GLOW AND DARK CORNERS. C TOGGLES IT AT ANY TIME.');       // main.js
+    row('SOUND', 101, loud, Settings.sound, v => { Settings.sound = v; saveSettings(); playSound('hit'); }, 'HOW LOUD THE SOUND EFFECTS ARE.');
+    row('MUSIC', 117, loud, Settings.music, v => { Settings.music = v; saveSettings(); },
       'HOW LOUD THE MUSIC IS. MUSIC PLAYS FROM YOUR OWN MP3 FILES IN THE MUSIC FOLDER: SEE THE NOTES AT THE TOP OF MUSIC.JS.');
     rect(82, 150, 220, 1, 'u3');
     wrap(about, 54).slice(0, 3).forEach((l, n) => text(l, 82, 156 + n * 7, 'c3'));

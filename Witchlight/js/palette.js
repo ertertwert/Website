@@ -34,7 +34,7 @@ const Settings = { light:'auto', spellBlight:false, size:'fit', fullscreen:true,
 try {
   const saved = JSON.parse(localStorage.getItem('witchlight-options') || '{}');
   if (['auto','day','night'].includes(saved.light)) Settings.light = saved.light;
-  if (typeof saved.spellBlight === 'boolean') Settings.spellBlight = saved.spellBlight;
+  if (typeof saved.spellBlight === 'boolean') Settings.spellBlight = saved.spellBlight;      // no longer an option: it is chosen at new game. Only read for games saved before that (save.js)
   if (saved.size === 'fit' || saved.size === 'stretch' || (saved.size >= 1 && saved.size <= 8)) Settings.size = saved.size;
   if (typeof saved.fullscreen === 'boolean') Settings.fullscreen = saved.fullscreen;
   if (typeof saved.crt === 'boolean') Settings.crt = saved.crt;

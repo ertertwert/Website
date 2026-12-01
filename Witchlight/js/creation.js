@@ -7,7 +7,7 @@ function resetCreation(){
   Creation.step = 0;
   Creation.build = { name: RANDOM_NAMES[roll(0, RANDOM_NAMES.length - 1)],
     stats: Object.fromEntries(STAT_KEYS.map(k => [k, 5])), origin:null, tags:[], skin:0, hair:0,
-    hard:false, permadeath:false };          // the two choices that cannot be changed once the game has begun
+    hard:false, permadeath:false, spellBlight:false };          // the three choices that cannot be changed once the game has begun
 }
 const pointsLeft = build => 35 + START_POINTS - STAT_KEYS.reduce((sum, k) => sum + build.stats[k], 0);
 /* What still has to be done on this step before NEXT works. */
@@ -21,7 +21,7 @@ function stepBlocker(){
 }
 function beginGame(build){
   Creation.lastBuild = JSON.parse(JSON.stringify({ ...build, origin: build.origin.id }));
-  startGame(createCharacter(build), { hard:!!build.hard, permadeath:!!build.permadeath });          // worldmap.js: sets up the journey and opens the first area
+  startGame(createCharacter(build), { hard:!!build.hard, permadeath:!!build.permadeath, spellBlight:!!build.spellBlight });          // worldmap.js: sets up the journey and opens the first area
 }
 function replayLastBuild(){
   const b = Creation.lastBuild;
@@ -84,16 +84,18 @@ function stepName(b){
   const story = 'NOBODY ALIVE REMEMBERS THE BURNING. THE ROADS STILL RUN BETWEEN THE RUINS, THE OLD MACHINES STILL WAKE FOR THOSE WHO KNOW THE WORDS, AND THE BLIGHT STILL CREEPS WHERE THE WITCHLIGHT FELL. YOU ARE A DRIFTER. ONE LIFE, AND WHATEVER YOU CAN CARRY.';
   wrap(story, 66).forEach((l, n) => text(l, 108, 118 + n*8, 'c4'));
 
-  /* two choices for the whole game. They are locked in when you press BEGIN. */
-  text('HOW HARD A ROAD?', 108, 156, 'b3'); text('THESE CANNOT BE CHANGED ONCE YOU BEGIN.', 180, 156, 'c3');
+  /* three choices for the whole game. They are locked in when you press BEGIN. */
+  text('HOW HARD A ROAD?', 108, 151, 'b3'); text('THESE CANNOT BE CHANGED ONCE YOU BEGIN.', 180, 151, 'c3');
   const tick = (y, key, label, about) => {
-    const hover = pointerIn(104, y - 3, 272, 12);
-    if (hover){ rect(104, y - 3, 272, 12, 'u2'); Input.cursor = 'pointer'; if (Input.click){ b[key] = !b[key]; playSound('click'); } }
+    const hover = pointerIn(104, y - 2, 272, 10);
+    if (hover){ rect(104, y - 2, 272, 10, 'u2'); Input.cursor = 'pointer'; if (Input.click){ b[key] = !b[key]; playSound('click'); } }
     rect(108, y - 1, 7, 7, 'k'); rect(109, y, 5, 5, b[key] ? 'h3' : 'u3');
-    text(label, 120, y, b[key] ? 'h3' : 'w'); text(about, 172, y, 'c3');
+    text(label, 120, y, b[key] ? 'h3' : 'w'); text(about, 176, y, 'c3');
   };
-  tick(167, 'hard', 'HARD MODE', 'SKILLS START ' + (-HARD.skills) + ' LOWER. LESS XP AND COIN. TOUGHER FOES.');
-  tick(180, 'permadeath', 'PERMADEATH', 'DYING ERASES THE SAVE SLOT YOU ARE PLAYING.');
+  /* each line of small print must end before x = 376, which is 50 letters */
+  tick(161, 'hard', 'HARD MODE', 'TOUGHER FOES. LESS XP AND COIN. SKILLS ' + (-HARD.skills) + ' LOWER.');
+  tick(171, 'permadeath', 'PERMADEATH', 'DYING ERASES THE SAVE SLOT YOU ARE PLAYING.');
+  tick(181, 'spellBlight', 'SPELL BLIGHT', 'EVERY SPELL YOU CAST LEAVES BLIGHT IN YOU.');
 }
 
 function stepStats(b){
@@ -146,5 +148,5 @@ function stepSkills(b){
 function stepReview(b){
   const tip = drawSheetBody(createCharacter(b), 108, 26);
   if (tip) drawTip(tip, 104, 160, 272, 66);
-  else { text('HOVER OVER A STAT, SKILL OR SPELL TO SEE WHAT IT DOES.', 108, 172, 'c3'); text((b.hard ? 'HARD MODE. ' : '') + (b.permadeath ? 'DEATH IS PERMANENT. ' : '') + 'PRESS BEGIN WHEN YOU ARE READY.', 108, 182, b.hard || b.permadeath ? 'h3' : 'c4'); }
+  else { text('HOVER OVER A STAT, SKILL OR SPELL TO SEE WHAT IT DOES.', 108, 172, 'c3'); text((b.hard ? 'HARD MODE. ' : '') + (b.permadeath ? 'DEATH IS PERMANENT. ' : '') + (b.spellBlight ? 'SPELL BLIGHT. ' : '') + 'PRESS BEGIN WHEN YOU ARE READY.', 108, 182, b.hard || b.permadeath || b.spellBlight ? 'h3' : 'c4'); }
 }

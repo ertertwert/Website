@@ -63,7 +63,7 @@ function packGame(){
   return {
     hero:Game.hero, clock: inPlace ? w.clock : Game.clock, pos:Game.pos, known:Game.known, shops:Game.shops, quests:Game.quests,
     learned:Game.learned, flags:Game.flags, kills:Game.kills, encounters:Game.encounters,
-    hard:!!Game.hard, permadeath:!!Game.permadeath, plus:Game.plus || 0, region:Game.region,
+    hard:!!Game.hard, permadeath:!!Game.permadeath, spellBlight:!!Game.spellBlight, plus:Game.plus || 0, region:Game.region,
     party: Game.party.map(a => ({ id:a.id, hp:a.hp })),                      // companions are rebuilt from COMPANIONS on loading
     areas: Object.fromEntries(Object.keys(Game.areas).map(id => [id, packWorld(Game.areas[id])])),
     screen: App.screen,
@@ -77,7 +77,9 @@ function unpackGame(g, slot){
   const hero = g.hero, at = { i:hero.i, j:hero.j, facing:hero.facing };
   Game.plus = g.plus || 0;
   useRegion(g.region);             // worldmap.js: which map you are on. A save from before there were two is on the first.
-  Game.hard = !!g.hard; Game.permadeath = !!g.permadeath;          // before any enemy is rebuilt: hard mode changes them. Older saves have neither.
+  Game.hard = !!g.hard; Game.permadeath = !!g.permadeath;
+  Game.spellBlight = g.spellBlight ?? Settings.spellBlight;      // a game saved while Spell Blight was still an options switch keeps whatever that switch was set to
+           // before any enemy is rebuilt: hard mode changes them. Older saves have neither.
   Object.assign(Game, { hero, clock:g.clock, pos:g.pos, areas:{}, known:g.known, shops:g.shops, quests:g.quests, learned:g.learned,
     party:[], flags:g.flags, kills:g.kills, encounters:g.encounters, slot });
   Game.party = g.party.map(p => { const a = newAlly(p.id); scaleAlly(a, hero.level); a.hp = Math.min(a.maxHp, p.hp); return a; });

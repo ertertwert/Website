@@ -15,7 +15,7 @@ function startPlus(){
   for (const id in STACKS) if (STACKS[id].quest) setStack(ch, id, 0);         // quest things belong to the road you finished
   addBlight(ch, -ch.blight);
   ch.hp = ch.maxHp; ch.focus = ch.maxFocus; ch.conditions = {};
-  startGame(ch, { hard:Game.hard, permadeath:Game.permadeath, plus:(Game.plus || 0) + 1 });          // worldmap.js: a fresh world, and the dream
+  startGame(ch, { hard:Game.hard, permadeath:Game.permadeath, spellBlight:Game.spellBlight, plus:(Game.plus || 0) + 1 });          // worldmap.js: a fresh world, and the dream
   refreshCharacter(ch);
   playSound('quest');
 }

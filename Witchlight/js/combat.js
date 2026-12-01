@@ -378,7 +378,7 @@ async function heroCast(world, spell, target){
       } else { say(world, 'THE ' + t.name + ' SHRUGS OFF ' + spell.name + '. (ROLLED ' + rolled + ', NEEDED ' + chance + ')', 'c3'); floater(world, t, 'RESIST', 'c4'); }
     }
   }
-  if (Settings.spellBlight && !spell.cure){        // a spell that draws Blight out does not put any back
+  if (Game.spellBlight && !spell.cure){        // a spell that draws Blight out does not put any back
     addBlight(hero, blightFromSpell(spell, hero.blightRes));
   }
   world.casting = null;
