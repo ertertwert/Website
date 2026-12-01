@@ -164,8 +164,8 @@ const SPELLS = {
               about:'HEALS YOU FOR 8-14, PLUS 1 PER 10 MENDING. ALWAYS WORKS. FREE OF AP OUTSIDE A FIGHT.'},
   wardSkin:  {name:'WARD SKIN',   school:'mending',  level:5, skill:60, kind:'ward',   ap:3, focus:6, range:1, armour:4, turns:3,
               about:'YOUR SKIN TURNS BLOWS AND FLAME: +4 PHYSICAL AND BURN ARMOUR FOR 3 TURNS. ONLY IN A FIGHT.'},
-  purge:     {name:'PURGE',       school:'mending',  level:8, skill:80, kind:'heal',   ap:4, focus:12, range:1, heal:[4,8], cure:1,
-              about:'DRAWS 1 BLIGHT OUT OF YOU AND HEALS 4-8. COSTS A LOT OF FOCUS. ALWAYS WORKS.'},
+  purge:     {name:'PURGE',       school:'mending',  level:8, skill:80, kind:'heal',   ap:4, focus:12, range:1, heal:[4,8], cure:2,
+              about:'DRAWS 2 BLIGHT OUT OF YOU AND HEALS 4-8. NEVER ADDS BLIGHT ITSELF. COSTS A LOT OF FOCUS. ALWAYS WORKS.'},
   renewal:   {name:'RENEWAL',     school:'mending',  level:13, skill:110, kind:'heal', ap:4, focus:12, range:1, heal:[24,36],
               about:'HEALS YOU FOR 24-36, PLUS 1 PER 10 MENDING. ALWAYS WORKS.'},
   /* ----- Whispering: mind and spirit ----- */

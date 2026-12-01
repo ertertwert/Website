@@ -278,7 +278,6 @@ async function travel(path){
     await tween(220, k => { WorldMap.x = fx + (cell.x - fx) * k; WorldMap.y = fy + (cell.y - fy) * k; WorldMap.step = k < 1 ? 1 + (k * 4 | 0) % 2 : 0; });
     Game.pos = { x:cell.x, y:cell.y }; playSound('step');
     Game.clock += travelMinutes(ch, terrain);
-    ch.focus = Math.min(ch.maxFocus, ch.focus + ch.focusRegen);
     if (terrain.blight && d100() > ch.blightRes){ addBlight(ch, terrain.blight); say(world, 'THE BLIGHT SEEPS IN. BLIGHT ' + ch.blight + '.', 'm2'); }
     for (const l of LOCATIONS) if (!Game.known[l.id] && !l.hidden && Math.max(Math.abs(l.x - cell.x), Math.abs(l.y - cell.y)) <= 4){
       Game.known[l.id] = true; say(world, 'YOU SIGHT ' + l.name + '.', 'b3'); }

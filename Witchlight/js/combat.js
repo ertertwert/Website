@@ -98,7 +98,6 @@ async function heroWalk(world, path){
     if (world.mode === 'explore'){
       followHero(world);
       world.clock += 5;
-      hero.focus = Math.min(hero.maxFocus, hero.focus + hero.focusRegen);     // Focus returns as you walk (no resting yet)
       if (enemyNotices(world)){ await startCombat(world); break; }
     }
     /* Road ends lead out. In a fight you can only leave with no enemy next to you. */
@@ -379,7 +378,7 @@ async function heroCast(world, spell, target){
       } else { say(world, 'THE ' + t.name + ' SHRUGS OFF ' + spell.name + '. (ROLLED ' + rolled + ', NEEDED ' + chance + ')', 'c3'); floater(world, t, 'RESIST', 'c4'); }
     }
   }
-  if (Settings.spellBlight){
+  if (Settings.spellBlight && !spell.cure){        // a spell that draws Blight out does not put any back
     addBlight(hero, blightFromSpell(spell, hero.blightRes));
   }
   world.casting = null;
