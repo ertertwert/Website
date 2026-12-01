@@ -14,7 +14,8 @@ companions, saved games and two three-floor dungeons.
 | `js/data.js` | Content tables: stats, skills, weapons, armour, spells, origins, enemies, perks |
 | `js/rules.js` | The rules as formulas: derived stats, chance to hit, damage, character creation |
 | `js/draw.js` | Pixel toolbox: font, sprites from text rows, isometric blocks, baking, interface pieces |
-| `js/art.js` | The pictures: ground, walls, props, the layered hero, the hound, stat icons |
+| `js/art.js` | The pictures: ground, walls, props, the layered hero, stat icons |
+| `js/beasts.js` | A picture of its own for every enemy (`ENEMY_ART`), and `enemySprite` which draws them |
 | `js/engine.js` | Pointer, timed animations and buttons |
 | `js/map.js` | The areas (`AREAS`: one pair of text grids each), distance, line of sight, cover and pathfinding |
 | `js/places.js` | More areas: the reaver camp, cave, vault, crypt, Cinderford and the hermit's hollow |
@@ -28,8 +29,14 @@ companions, saved games and two three-floor dungeons.
 | `js/crafting.js` | Recipes, the rules for making things, the crafting panel |
 | `js/party.js` | Companions: who they are, joining and leaving, following you, and their turn in a fight |
 | `js/town.js` | Towns: prices, the healer and inn, the people and what they say, the talk and shop panels |
+| `js/gossip.js` | More talk on top of town.js: news people tell you as quests and the story move on, wary people you must win over, troubles with several ways through, three more townsfolk |
 | `js/far.js` | Beyond the Reach: Wayrest, the Skyfall Crater, three deep places and the Still Green |
 | `js/story.js` | The main quest, THE LAMP THAT CALLS: the opening dream, the Last Door and the two endings |
+| `js/ending.js` | How the main quest ends: the last fight, then the ending pages written from what you did (`endingSlides`) |
+| `js/plus.js` | New game plus: the same hero walks the road again against much stronger enemies, with a higher level cap |
+| `js/shore.js` | The second act's own map, THE GREY SHORE: its terrain, places, road encounters and travel rules. Maps are listed in `REGIONS` in `js/worldmap.js`, and `M` only ever shows the one you are on |
+| `js/shoreplaces.js` | What stands on the Grey Shore: ten enemies and their pictures, new gear, two towns and nine dungeon floors |
+| `js/shorefolk.js` | The second act's story, THE SISTER LAMP: eight people, six quests, the Wreckers' Cove, and the choice and ending pages |
 | `js/home.js` | Your own house in Lastlight: the strongbox that stores things, and the free bed |
 | `js/save.js` | Saved games: turning the game into text and back, the six slots, quick save, the save panel |
 | `js/sound.js` | Sound effects, all made in code: two raw ingredients (tone, hiss) and a recipe per sound |
@@ -53,7 +60,7 @@ companions, saved games and two three-floor dungeons.
 - A recipe: one entry in `RECIPES` in `js/crafting.js`. A material or usable item: one entry in `STACKS` in `js/data.js`.
 - A companion: one entry in `COMPANIONS` in `js/party.js`, a townsperson with the same id in `PEOPLE` who calls `recruit`, and a letter on the town map.
 - A deep place: one area per floor in `js/depths.js`, each with `floor` (its name) and `stairs` (which area `>` and `<` lead to). Only the top floor needs `H` and `X`.
-- An enemy on a map: a lower-case letter or digit in `ENEMY_CODES` in `js/data.js` (capitals are for townspeople). A recoloured hound: a `tint` from `HOUND_TINTS` in `js/art.js`.
+- An enemy on a map: a lower-case letter or digit in `ENEMY_CODES` in `js/data.js` (capitals are for townspeople). Its picture: an entry in `ENEMY_ART` in `js/beasts.js` (rows of letters, a colour for each letter, two leg boxes for the walk), named by `art:'...'` on the enemy.
 - Something new that must survive saving: anything stored on `Game` or the hero is saved automatically. A new data table whose entries items point at must be added to `DEF_TABLES` in `js/save.js`.
 - A sound effect: a recipe in `SOUNDS` in `js/sound.js`, then `playSound('name')` where it should happen.
 - Music for a place: drop `name.mp3` in `music/`. The names are listed at the top of `js/music.js`; a new place needs a line in `MUSIC_PLACES` there.
@@ -67,10 +74,15 @@ companions, saved games and two three-floor dungeons.
 - Which places fill up again, after how long, and what replaces what: `RESTOCK_AREAS`, `RESTOCK_DAYS` and `TOUGHER` in `js/worldmap.js`.
 - The CRT filter (C): the style rules marked CRT at the top of `index.html`. Scanline darkness, glow and corner shading are the numbers there; `setCrt` in `js/main.js` switches it.
 - How far the wheel zooms out: `ZOOM_OUT` in `js/engine.js` (used in places and on the world map).
+- News: a `{ when, text }` entry in that person's list in `NEWS` in `js/gossip.js`, latest news first. It replaces their greeting while `when()` is true.
+- Someone who will not talk to strangers: an entry in `WARY` in `js/gossip.js` (how hard they are to persuade, a bribe, and things a certain hero can do instead).
+- A problem with several ways through, only one of which can be taken: `trouble(person, flag, ask, text, ways)` in `js/gossip.js`.
+- A page of the ending, or a sentence on one: `endingSlides()` in `js/ending.js`. Each sentence has its own condition (a quest done, a flag set).
+- How much harder new game plus is: `PLUS` in `js/rules.js` (what every enemy gains each time round, and how far the level cap rises).
 - The main quest: `js/story.js`. Someone who can be asked about the lamp gets `lampOption(reply, effect)` in their options in `js/town.js`; `markPlaces(...)` puts places on the map.
-- A big beast: `big:true` on the enemy in `js/data.js` draws it with `ashmawSprite` (`js/art.js`). `trophy:'talon'` gives a stack when it dies.
+- A big beast: `big:true` on the enemy in `js/data.js`. `trophy:'talon'` gives a stack when it dies.
 - How dangerous the far wilds are: `FAR_EAST`, `FAR_SOUTH` and `pickFoes` in `js/worldmap.js`.
-- A spell: one entry in `SPELLS` in `js/data.js`, with the `level` and `skill` it needs. `learnSpells` in `js/rules.js` hands it out at a level up; `heroCast` in `js/combat.js` is what each `kind` does.
+- A spell: one entry in `SPELLS` in `js/data.js`, with the `level` and `skill` it needs. `learnSpells` in `js/rules.js` hands it out the moment both are met; `heroCast` in `js/combat.js` is what each `kind` does.
 - A lock or a trap: `lock:N` and `trap:N` on a loot entry. The dice are `lockChance`, `pickLock` and `springTrap` in `js/play.js`.
 - Tuning and salvage (Tinkering): `tuneWeapon` and `salvageItem` near the top of `js/inventory.js`.
 - Ambushing an unaware enemy (Sneak): `heroAmbush`, `AMBUSH_HIT` and `ambushCrit` in `js/combat.js`.

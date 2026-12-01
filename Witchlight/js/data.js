@@ -136,8 +136,9 @@ const STACKS = {
   coin:     {name:'COIN',        weight:0,    icon:'coin',    about:'STAMPED SCRAP THAT PASSES FOR MONEY. SPEND IT IN TOWN.'}
 };
 
-/* Spells. Nobody starts with one. Each has a hero level and a skill value it needs; you learn it the
-   next time you level up after you have both (learnSpells in rules.js). All numbers are (guess).
+/* Spells. Each has a hero level and a skill value it needs, and you learn it the moment you have both
+   (learnSpells and checkSpells in rules.js). The first of each school needs only level 1 and skill 40,
+   which a new hero who tags that skill already has, so a spell-caster starts with a spell. All numbers are (guess).
    kind: 'attack' rolls to hit like a weapon, using the school's skill.
            push:n   a hit throws the target n tiles back
            chain:n  it jumps to up to n more enemies within 3 tiles of the target
@@ -150,7 +151,7 @@ const STACKS = {
            area:r      every enemy within r tiles of the target must resist too */
 const SPELLS = {
   /* ----- Kindling: fire, lightning, force ----- */
-  cinderBolt:{name:'CINDER BOLT', school:'kindling', level:2, skill:40, kind:'attack', ap:4, focus:4, range:8, dmg:[8,14], type:'burn', acc:15,
+  cinderBolt:{name:'CINDER BOLT', school:'kindling', level:1, skill:40, kind:'attack', ap:4, focus:4, range:8, dmg:[8,14], type:'burn', acc:15,
               about:'A BOLT OF FIRE. 8-14 BURN DAMAGE, RANGE 8. ROLLS TO HIT WITH KINDLING.'},
   forceShove:{name:'FORCE SHOVE', school:'kindling', level:5, skill:60, kind:'attack', ap:3, focus:5, range:5, dmg:[6,10], type:'physical', acc:20, push:2,
               about:'A HAMMER OF AIR. 6-10 PHYSICAL DAMAGE, AND A HIT THROWS THE TARGET 2 TILES BACK. RANGE 5.'},
@@ -159,7 +160,7 @@ const SPELLS = {
   firestorm: {name:'FIRESTORM',   school:'kindling', level:14, skill:115, kind:'attack', ap:6, focus:14, range:7, dmg:[16,26], type:'burn', acc:15, area:1,
               about:'16-26 BURN DAMAGE TO THE TARGET AND EVERY ENEMY NEXT TO IT. EACH ROLLS TO BE HIT. RANGE 7.'},
   /* ----- Mending: healing and wards ----- */
-  knitFlesh: {name:'KNIT FLESH',  school:'mending',  level:2, skill:40, kind:'heal',   ap:4, focus:5, range:1, heal:[8,14],
+  knitFlesh: {name:'KNIT FLESH',  school:'mending',  level:1, skill:40, kind:'heal',   ap:4, focus:5, range:1, heal:[8,14],
               about:'HEALS YOU FOR 8-14, PLUS 1 PER 10 MENDING. ALWAYS WORKS. FREE OF AP OUTSIDE A FIGHT.'},
   wardSkin:  {name:'WARD SKIN',   school:'mending',  level:5, skill:60, kind:'ward',   ap:3, focus:6, range:1, armour:4, turns:3,
               about:'YOUR SKIN TURNS BLOWS AND FLAME: +4 PHYSICAL AND BURN ARMOUR FOR 3 TURNS. ONLY IN A FIGHT.'},
@@ -168,7 +169,7 @@ const SPELLS = {
   renewal:   {name:'RENEWAL',     school:'mending',  level:13, skill:110, kind:'heal', ap:4, focus:12, range:1, heal:[24,36],
               about:'HEALS YOU FOR 24-36, PLUS 1 PER 10 MENDING. ALWAYS WORKS.'},
   /* ----- Whispering: mind and spirit ----- */
-  dread:     {name:'DREAD',       school:'whisper',  level:2, skill:40, kind:'mind',   ap:4, focus:5, range:6, condition:'frightened', turns:2,
+  dread:     {name:'DREAD',       school:'whisper',  level:1, skill:40, kind:'mind',   ap:4, focus:5, range:6, condition:'frightened', turns:2,
               about:'FRIGHTENS ONE ENEMY FOR 2 TURNS: IT RUNS AND CANNOT ATTACK. RANGE 6. WHISPERING + 20 - ITS WARD.'},
   daze:      {name:'DAZE',        school:'whisper',  level:5, skill:60, kind:'mind',   ap:3, focus:6, range:6, condition:'stunned', turns:1,
               about:'ONE ENEMY LOSES ITS NEXT TURN. RANGE 6. WHISPERING + 20 - ITS WARD.'},

@@ -113,7 +113,7 @@ function giveReward(ch, r){
   const got = [];
   if (r.coin){ const coin = coinGain(r.coin); payCoin(ch, coin); got.push('+' + coin + ' COIN'); }
   for (const item of r.items ? r.items() : []){ takeItem(ch, item); got.push(itemName(item)); }
-  if (r.skill){ ch.skills[r.skill] = Math.min(SKILL_MAX, ch.skills[r.skill] + r.up); got.push(SKILL_BY_ID[r.skill].name + ' +' + r.up); }
+  if (r.skill){ ch.skills[r.skill] = Math.min(SKILL_MAX, ch.skills[r.skill] + r.up); got.push(SKILL_BY_ID[r.skill].name + ' +' + r.up); checkSpells(ch); }
   if (r.cure && ch.blight){ addBlight(ch, -Math.min(r.cure, ch.blight)); got.push('BLIGHT EASED'); }
   if (r.xp){ const levels = grantXp(ch, r.xp); got.push('+' + r.xp + ' XP'); if (levels) got.push('LEVEL ' + ch.level + '!'); }
   return '(' + got.join(', ') + ')';
@@ -546,6 +546,7 @@ function trainSkill(w, id){
   if (trainBlocker(ch, id)) return false;
   payCoin(ch, -trainCost(ch, id));
   ch.skills[id] = Math.min(SKILL_MAX, ch.skills[id] + skillStep(ch, id));
+  checkSpells(ch);
   w.clock += TRAIN_MINUTES;
   playSound('levelUp');
   return true;

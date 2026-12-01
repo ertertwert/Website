@@ -94,6 +94,7 @@ function endStory(w, how){
   Game.flags.lampEnd = how;
   if (how === 'lit'){ addBlight(ch, -ch.blight); takeItem(ch, makeArmour('lampMantle')); }
   else for (const id of ['kindling', 'mending', 'whisper']) ch.skills[id] = Math.min(SKILL_MAX, ch.skills[id] + 25);
+  checkSpells(ch);
   ch.hp = ch.maxHp; ch.focus = ch.maxFocus;
   const paid = completeQuest('lamp');
   /* the story of it is told by the ending pages (ending.js); this is only the list of what you gained */

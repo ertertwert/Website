@@ -109,7 +109,7 @@ Object.assign(SITE_EVENTS, {
       showEvent(title, line + (got ? ' ' + got : '') + ' +' + xp + ' XP.' + (up ? ' YOU REACH LEVEL ' + ch.level + '!' : ''), [{ label:'OK' }]); };
     showEvent('THE WHALEBONE RING', 'TWELVE RIBS TALLER THAN A HOUSE, SET IN A RING IN THE MARSH. THE FOG DOES NOT COME INSIDE IT. WHATEVER YOU DO HERE, YOU FEEL, YOU MAY DO ONLY ONCE.', [
       { label:'WHISPERING 90', disabled: ch.skills.whisper < 90, run:() => done('THE RING ANSWERS', 'YOU ASK THE BONES WHAT THEY REMEMBER. THEY REMEMBER THE WHOLE COAST, AND NOW SO DO YOU. EVERY PLACE ON THE SHORE IS MARKED.', 600,
-          () => { for (const l of SHORE_PLACES) Game.known[l.id] = true; ch.skills.whisper = Math.min(SKILL_MAX, ch.skills.whisper + 5); return 'WHISPERING +5.'; }) },
+          () => { for (const l of SHORE_PLACES) Game.known[l.id] = true; ch.skills.whisper = Math.min(SKILL_MAX, ch.skills.whisper + 5); checkSpells(ch); return 'WHISPERING +5.'; }) },
       { label:'MEDICINE 90', disabled: ch.skills.medicine < 90, run:() => done('WHAT GROWS HERE', 'INSIDE THE RING, AND NOWHERE ELSE, GROWS A PALE WEED THE OLD BOOKS CALL KEEPER\'S THUMB. YOU KNOW WHAT TO DO WITH IT.', 400,
           () => { const got = [makeStack('tonic', 5), makeStack('salve', 5)]; for (const i of got) takeItem(ch, i); return 'YOU MAKE ' + got.map(itemName).join(', ') + '.'; }) },
       { label:'LUCK 8', disabled: ch.stats.LCK < 8, run:() => done('SOMETHING SHINES', 'YOU KICK THE MUD AT THE FOOT OF THE TALLEST RIB, FOR NO REASON, AND SOMETHING SHINES.', 300,

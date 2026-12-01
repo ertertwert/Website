@@ -160,7 +160,10 @@ const Overlays = {
     });
     wrap(about, 62).slice(0, 1).forEach(l => text(l, 70, 23, 'c3'));
     if (spellLine) text(spellLine, 70, 187, 'm2'); else if (ch.pointsToSpend) text('UNSPENT POINTS ARE KEPT FOR LATER.', 70, 187, 'c3');
-    if (uiButton(270, 183, 44, ch.perksToPick ? 'NEXT' : 'DONE', { hot: !ch.pointsToSpend })) App.overlay = ch.perksToPick ? 'perk' : null;
+    if (uiButton(270, 183, 44, ch.perksToPick ? 'NEXT' : 'DONE', { hot: !ch.pointsToSpend })){
+      App.overlay = ch.perksToPick ? 'perk' : null;
+      checkSpells(ch);               // rules.js: the points are locked in now, so a spell they earned is learned at once
+    }
   },
   /* Choosing a perk at every third level. */
   perk(){

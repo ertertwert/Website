@@ -141,7 +141,7 @@ function learnSpells(ch){
 const nextSpell = (ch, school) => Object.values(SPELLS).filter(s => s.school === school && !(ch.spells || []).includes(s)).sort((a, b) => a.level - b.level)[0] || null;
 function nextSpellText(ch, school){
   const next = nextSpell(ch, school);
-  return next ? ' NEXT SPELL: ' + next.name + ', LEARNED AT A LEVEL UP ONCE YOU ARE LEVEL ' + next.level + ' WITH ' + SKILL_BY_ID[school].name + ' ' + next.skill + '.' : ' YOU KNOW EVERY SPELL OF THIS SCHOOL.';
+  return next ? ' NEXT SPELL: ' + next.name + ', LEARNED AS SOON AS YOU ARE LEVEL ' + next.level + ' WITH ' + SKILL_BY_ID[school].name + ' ' + next.skill + '.' : ' YOU KNOW EVERY SPELL OF THIS SCHOOL.';
 }
 /* What a spell costs this hero in Focus. */
 const focusCost = (ch, spell) => Math.max(1, spell.focus - (hasPerk(ch, 'deepFlame') ? 2 : 0));
@@ -192,6 +192,8 @@ function grantXp(ch, amount){
   if (gained) for (const a of livingParty()) scaleAlly(a, ch.level);       // party.js: companions grow with you
   return gained;
 }
+/* Call this whenever a skill has just gone up: any spell now earned is learned on the spot. */
+const checkSpells = ch => announceSpells(learnSpells(ch));
 function announceSpells(learned){
   for (const s of learned){ if (world) say(world, 'NEW SPELL LEARNED: ' + s.name + '. ' + s.about, 'm2'); toast('NEW SPELL: ' + s.name); playSound('quest'); }
 }
@@ -213,7 +215,7 @@ function createCharacter(build){
     weapons: o.weapons.map(id => ({ def: WEAPONS[id], loaded: WEAPONS[id].mag || 0,
                                     count: WEAPONS[id].thrown ? (o.knives || 0) : 0 })),
     active: 0, ammo: { rounds:0, cells:0, ...o.ammo }, items: {...o.items},
-    spells: [],                      // learned as you level: see learnSpells
+    spells: [],                      // filled in just below, and as you grow: see learnSpells
     blight: 0, pointsToSpend: 0, perks: [], perksToPick: 0
   };
   if (ch.weapons.length < 2) ch.weapons.push({ def: WEAPONS.fists, loaded:0, count:0 });   // two weapon slots
@@ -222,5 +224,6 @@ function createCharacter(build){
   ch.ap = ch.maxAp;
   ch.baseMaxHp = d.maxHp;
   ch.hp = ch.maxHp; ch.focus = ch.maxFocus;
+  learnSpells(ch);                 // a new hero skilled enough in a school starts with its first spell
   return ch;
 }
