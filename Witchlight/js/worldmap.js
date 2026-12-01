@@ -366,7 +366,7 @@ function randomLoot(){
 function makeEncounterArea(foes, ambush){
   const grid = Array.from({ length:MAP_N }, () => Array(MAP_N).fill('.'));
   const hero = ambush ? { i:6, j:7 } : { i:2, j:7 };
-  const spots = ambush ? [[9,6],[8,9],[6,4]] : [[11,5],[12,9],[10,11]];
+  const spots = ambush ? [[9,6],[8,9],[6,4],[4,10],[10,3]] : [[11,5],[12,9],[10,11],[12,3],[9,8]];      // room for five: the Grey Shore sends up to four at once
   grid[7][0] = 'X'; grid[7][MAP_N - 1] = 'X'; grid[hero.j][hero.i] = 'H';
   for (let k = 0; k < foes.length; k++) grid[spots[k][1]][spots[k][0]] = foes[k];
   const freeSpot = () => { for (let tries = 0; tries < 50; tries++){
