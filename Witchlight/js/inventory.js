@@ -326,16 +326,17 @@ Overlays.pack = function(){
   if (chosen){
     wrap(itemDef(chosen).name + ': ' + itemAbout(chosen), 33).slice(0, 5).forEach((l, n) => text(l, 204, 126 + n*7, n ? 'c4' : 'w'));
     const why = gearBlocker(w, chosen.kind), fight = w.mode === 'combat';
+    const note = (words, colour) => wrap(words, 20).forEach((l, n) => text(l, 204, 178 + n*7, colour));      // a line under the buttons, kept narrow so it stops short of CLOSE
     if (chosen.kind !== 'stack'){
       const label = worn ? 'TAKE OFF' : 'EQUIP';
       if (uiButton(204, 164, 44, label, { disabled:!!why })){
         if (worn){ unequipSlot(w, Pack.selected); Pack.selected = null; } else { equipItem(w, chosen); Pack.selected = null; }
       }
-      if (why) text(why, 204, 180, 'h3'); else if (fight && chosen.kind === 'weapon') text('COSTS ' + smallCost(ch) + ' AP', 204, 180, 'c3');
+      if (why) note(why, 'h3'); else if (fight && chosen.kind === 'weapon') note('COSTS ' + smallCost(ch) + ' AP', 'c3');
     } else if (STACKS[chosen.key].use){
       const cant = useBlocker(w, chosen.key);
       if (uiButton(204, 164, 44, 'USE', { disabled:!!cant })) heroUse(w, chosen.key);
-      if (cant) text(cant, 204, 180, 'c3');
+      if (cant) note(cant, 'c3');
     }
     if (!worn && uiButton(250, 164, 38, 'DROP', { disabled: w.busy || App.screen === 'worldmap', hint: App.screen === 'worldmap' ? 'YOU CAN ONLY DROP THINGS INSIDE A PLACE' : null })){ dropItem(w, chosen); Pack.selected = null; }
   } else {

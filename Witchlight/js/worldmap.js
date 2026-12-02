@@ -149,7 +149,8 @@ function crossRegion(id, placeId){
   Object.assign(WorldMap, { busy:false, event:null, x:at.x, y:at.y, hover:null, look:{ x:0, y:0 } });
   App.screen = 'worldmap'; App.overlay = null;
 }
-const WorldMap = { busy:false, event:null, x:0, y:0, step:0, hover:null, look:{ x:0, y:0 }, zoom:2, zoomBack:2 };      // look: how far the arrow keys have slid the view
+const WorldMap = { busy:false, event:null, x:0, y:0, step:0, hover:null, look:{ x:0, y:0 }, zoom:2, zoomBack:2,
+  stop:false, next:null };          // orders given while the marker is walking: stop at the next cell, or head for this cell instead      // look: how far the arrow keys have slid the view
 /* How big the map is drawn. WorldMap.zoom is a place in this list: 0 is the whole map in one view,
    which only M shows (M again goes back). The mouse wheel only swaps between the other two:
    a little zoomed out, and normal. */
@@ -273,7 +274,9 @@ async function travel(path){
   WorldMap.busy = true; WorldMap.look = { x:0, y:0 };
   Game.flags.camps = 0;                  // moving on: the next camp is a fresh one
   const ch = Game.hero;
-  for (const cell of path){
+  let steps = path.slice();              // the cells still to walk. A click on the way swaps them for a new road
+  while (steps.length){
+    const cell = steps.shift();
     const fx = Game.pos.x, fy = Game.pos.y, terrain = terrainAt(cell.x, cell.y);
     await tween(220, k => { WorldMap.x = fx + (cell.x - fx) * k; WorldMap.y = fy + (cell.y - fy) * k; WorldMap.step = k < 1 ? 1 + (k * 4 | 0) % 2 : 0; });
     Game.pos = { x:cell.x, y:cell.y }; playSound('step');
@@ -283,8 +286,11 @@ async function travel(path){
       Game.known[l.id] = true; say(world, 'YOU SIGHT ' + l.name + '.', 'b3'); }
     const here = locationAt(cell.x, cell.y);
     if (!here && d100() <= encounterChance(ch, terrain.danger)){ randomEncounter(false); break; }
+    /* orders given while walking (the map screen sets them): Space stops here, a click heads somewhere else */
+    if (WorldMap.stop) break;
+    if (WorldMap.next){ steps = worldPath(Game.pos, WorldMap.next) || []; WorldMap.next = null; }
   }
-  WorldMap.busy = false;
+  WorldMap.busy = false; WorldMap.stop = false; WorldMap.next = null;
 }
 
 /* ---------- encounters ---------- */
@@ -583,6 +589,13 @@ Screens.worldmap = function(){
       Input.cursor = 'pointer';
       if (Input.click) travel(path);
     }
+  } else if (WorldMap.busy && !WorldMap.event && !App.overlay){
+    /* on the move: a click on the map picks a new destination, and Space stops where you are */
+    if (Input.click && onTheMap && !Input.blocked && !pointerIn(296, 0, 88, 18) && Input.y >= 0 && Input.y < VIEW_H * CELL && !terrainAt(hx, hy).blocked){ WorldMap.next = { x:hx, y:hy }; WorldMap.stop = false; }
+    if (Input.keys.includes(' ')){ WorldMap.stop = true; WorldMap.next = null; }
+    const to = WorldMap.next;
+    if (to){ const box = Math.max(3, Math.round(cell)); rect(sx(to.x), sy(to.y), box, 1, 'm2'); rect(sx(to.x), sy(to.y) + box - 1, box, 1, 'm2'); rect(sx(to.x), sy(to.y), 1, box, 'm2'); rect(sx(to.x) + box - 1, sy(to.y), 1, box, 'm2'); }
+    hint = 'CLICK TO CHANGE COURSE. SPACE STOPS.';
   } else if (idle && hx === Game.pos.x && hy === Game.pos.y && here && Input.click && !Input.blocked && Input.y < VIEW_H * CELL) enterHere();
 
   /* the hero's marker */
