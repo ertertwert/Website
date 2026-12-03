@@ -36,6 +36,13 @@ companions, saved games and two three-floor dungeons.
 | `js/plus.js` | New game plus: the same hero walks the road again against much stronger enemies, with a higher level cap |
 | `js/shore.js` | The second act's own map, THE GREY SHORE: its terrain, places, road encounters and travel rules. Maps are listed in `REGIONS` in `js/worldmap.js`, and `M` only ever shows the one you are on |
 | `js/shoreplaces.js` | What stands on the Grey Shore: ten enemies and their pictures, new gear, two towns and nine dungeon floors |
+| `js/growth.js` | Stats after creation: the seven teachers who raise a stat for coin (`STAT_TEACHERS`) and Blight marks (`MARKS`) |
+| `js/roadside.js` | World map happenings that are not fights: road events (`ROAD_EVENTS`), the pedlar, forgotten places, treasure maps |
+| `js/sounding.js` | THE SOUNDING: the optional ten floor maze dungeon on the Grey Shore. Floors are 24 x 24 and built by `buildFloor` from a fixed seed |
+| `js/hunts.js` | Bounty boards and their named targets (`BOUNTIES`), and the two terrors that only roam in new game plus (`TERRORS`) |
+| `js/relics.js` | One-off finds: a named item hidden in each optional place (`RELIC_SPOTS`), skill books, and seven stat-testing shrines (`SHRINES`) |
+| `js/arena.js` | THE PIT in Cinderford: six staged bouts for coin (`PIT_BOUTS`), the champion title, and daily exhibition fights |
+| `js/weather.js` | Weather on the world map (`WEATHER`): ash storms, sea fog, squalls and clear air change travel time, sight and encounters |
 | `js/shorefolk.js` | The second act's story, THE SISTER LAMP: eight people, six quests, the Wreckers' Cove, and the choice and ending pages |
 | `js/home.js` | Your own homes (the house in Lastlight, the room in the Undercroft): the free bed, and the strongbox both of them share |
 | `js/save.js` | Saved games: turning the game into text and back, the six slots, quick save, the save panel |

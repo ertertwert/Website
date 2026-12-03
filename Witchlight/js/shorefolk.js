@@ -352,3 +352,7 @@ function shoreSlides(paid){
     'THE LAMPWRIGHT CAN STILL SET YOU WALKING THE WHOLE ROAD AGAIN, IF YOU ASK.'), stats: paid });
   return slides;
 }
+
+/* word of places on the shore, for coin (rumourOption is in gossip.js) */
+addTalk('finch', [rumourOption('FOLK TALK IN THEIR SLEEP HERE, AND I SIT UP ALL NIGHT. I KEEP HEARING ABOUT')]);
+addTalk('hale',  [rumourOption('I PILOTED THIS COAST BEFORE THE FOG HAD A MIND OF ITS OWN. YOU WILL WANT')]);

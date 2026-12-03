@@ -56,12 +56,13 @@ function drawSheetBody(ch, x, y){
       for (const part of wrap(l.text, 22)) list.push({ text:part, colour:l.colour || colour, about:l.about });
     }
   };
-  section('ORIGIN', [ch.origin.name]);
+  section('ORIGIN', [ch.origin.name, ...heroTitles()]);          // arena.js: titles you have won
   section('WEAPONS', ch.weapons.map(inst => itemName({ kind:'weapon', inst })));
   section('WORN', ch.head === HEADS.none ? [ch.armour.name] : [ch.armour.name, ch.head.name]);
   if (ch.spells.length) section('SPELLS', ch.spells.map(s => ({ text:s.name, colour:'m2', about:s.name + ': ' + s.about + ' ' + s.ap + ' AP, ' + s.focus + ' FOCUS.' })));
   else section('SPELLS', ['NONE'], 'c3');
   /* perks, or the first few things in the pack when there are none yet */
+  if ((ch.marks || []).length) section('BLIGHT MARKS', markLines(ch));          // growth.js
   if (ch.perks.length) section('PERKS', ch.perks.map(id => { const p = PERK_BY_ID[id]; return { text:p.name, colour:p.level ? 'm2' : 'c4', about:p.name + ': ' + p.about }; }));
   else {
     const carried = packItems(ch).map(itemName);

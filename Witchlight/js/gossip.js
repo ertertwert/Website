@@ -284,3 +284,32 @@ Object.assign(PEOPLE, {
         enter(){ markPlaces('choir'); } }
     } }
 });
+
+/* ---------- 5. word of places ----------
+   Most places are not on your map until you walk near them (onMap in worldmap.js). Innkeepers and drifters
+   hear things, though: for a little coin they will mark the nearest place you have not found yet.
+   Truly hidden places are never sold this way: those are for quests, and for people with sharp eyes. */
+const RUMOUR_COST = 15;           // (guess)
+function rumourPlace(){
+  const away = l => Math.hypot(l.x - Game.pos.x, l.y - Game.pos.y);
+  return LOCATIONS.filter(l => !onMap(l) && !l.hidden).sort((a, b) => away(a) - away(b))[0] || null;
+}
+/* NORTH-EAST and the like, from where you stand. The map's y grows southwards. */
+function compass(l){
+  const dx = l.x - Game.pos.x, dy = l.y - Game.pos.y, far = Math.max(Math.abs(dx), Math.abs(dy));
+  const ns = Math.abs(dy) * 2 >= far ? (dy < 0 ? 'NORTH' : 'SOUTH') : '', ew = Math.abs(dx) * 2 >= far ? (dx < 0 ? 'WEST' : 'EAST') : '';
+  return ns && ew ? ns + '-' + ew : ns || ew;
+}
+function tellRumour(w, opening){
+  const l = rumourPlace(), far = Math.hypot(l.x - Game.pos.x, l.y - Game.pos.y);
+  payCoin(w.hero, -RUMOUR_COST);
+  Game.known[l.id] = true;
+  return opening + ' ' + l.name + '. ' + compass(l) + ' OF HERE, ' + (far < 8 ? 'NOT FAR' : far < 20 ? 'A FAIR WALK' : 'A LONG WAY OUT') + '. I HAVE MARKED IT ON YOUR MAP.';
+}
+const rumourOption = opening => ({ label:'ANY PLACE NEAR HERE WORTH THE WALK?', cost:() => RUMOUR_COST,
+  off:() => rumourPlace() ? null : 'NOTHING NEW', run:w => tellRumour(w, opening) });
+addTalk('jory',  [rumourOption('CARTERS TALK WHEN THEY DRINK. ONE OF THEM WOULD NOT STOP ABOUT')]);
+addTalk('nim',   [rumourOption('A SMITH HEARS EVERYTHING, IT ALL COMES IN TO BE MENDED. THEY SAY THERE IS')]);
+addTalk('hob',   [rumourOption('THE TIDE BRINGS TALK IN WITH THE WRECKAGE. LATELY IT IS ALL')]);
+addTalk('mott',  [rumourOption('PILGRIMS PAY ME IN STORIES WHEN THE COIN RUNS OUT. THE LAST ONE SPOKE OF')]);
+addTalk('rusk',  [rumourOption('I HAVE SLEPT IN MOST OF THEM. YOU WANT')]);

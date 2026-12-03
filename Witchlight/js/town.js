@@ -89,6 +89,7 @@ function sleepInBed(w, cost){
   if (ch.blight) addBlight(ch, -Math.min(INN_BLIGHT, ch.blight));
   ch.hp = ch.maxHp; ch.focus = ch.maxFocus; restParty(1);
   say(w, 'YOU SLEEP ' + CAMP_HOURS + ' HOURS IN A REAL BED. HEALTH AND FOCUS RESTORED.', 'c4');
+  restWithBlight(w);              // growth.js: heavy Blight may settle in you for good as a Blight mark
 }
 
 /* ---------- the people ----------
@@ -477,7 +478,7 @@ const PEOPLE = {
 };
 function newNpc(id, i, j){
   const person = PEOPLE[id];
-  return { kind:'npc', id, person, name:person.name, i, j, x:i, y:j, facing: i < MAP_N / 2 ? 1 : -1, alive:true, shake:0, walkFrame:0 };
+  return { kind:'npc', id, person, name:person.name, i, j, x:i, y:j, facing: i < mapN / 2 ? 1 : -1, alive:true, shake:0, walkFrame:0 };
 }
 const npcAt = (world, i, j) => world.npcs.find(n => n.i === i && n.j === j) || null;
 

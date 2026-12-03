@@ -49,11 +49,11 @@ const SHORE_ROWS = [
 "^^^ppppppp^pppppppppppccccppccccccccccppppccppppppcpppdddocooooooooooooo",
 "^^^ppppppppppppppppppppppppppppppppppppppppppppppppppppdddoooooooooooooo"];
 const SHORE_PLACES = [
-  { id:'rim',        x:2,  y:20, name:'THE RIM PASS',          icon:'cairn',  event:'rim' },
-  { id:'quay',       x:53, y:18, name:'LANTERN QUAY',          icon:'town',   area:'quay' },
+  { id:'rim',        x:2,  y:20, name:'THE RIM PASS',          icon:'cairn',  event:'rim', seen:true },
+  { id:'quay',       x:53, y:18, name:'LANTERN QUAY',          icon:'town',   area:'quay', seen:true },
   { id:'undercroft', x:30, y:26, name:'THE UNDERCROFT',        icon:'vault',  area:'undercroft' },
   { id:'causeway',   x:57, y:13, name:'THE CAUSEWAY',          icon:'door',   event:'causeway' },
-  { id:'needle',     x:63, y:10, name:'THE SISTER LAMP',       icon:'tower' },                           // out on its rock: you reach it by the causeway
+  { id:'needle',     x:63, y:10, name:'THE SISTER LAMP',       icon:'tower', seen:true },                           // out on its rock: you reach it by the causeway
   { id:'quarter',    x:42, y:33, name:'THE DROWNED QUARTER',   icon:'ruin',   area:'quarter1' },
   { id:'lampworks',  x:13, y:31, name:'THE LAMPWORKS',         icon:'works',  area:'works1', hidden:true },
   { id:'cove',       x:52, y:28, name:"THE WRECKERS' COVE",    icon:'camp',   event:'cove' },

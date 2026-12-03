@@ -6,6 +6,7 @@ const VIEW_CX = 192, VIEW_CY = 88, HUD_Y = 173;
 
 Screens.play = function(dt){
   const w = world, hero = w.hero;
+  mapN = w.size || MAP_N;          // map.js: how big this place is
   usePalette(paletteFor(w.clock));
   for (const a of w.actors) a.shake = Math.max(0, a.shake - dt);
   for (const f of w.floaters) f.age += dt;
@@ -213,10 +214,11 @@ function hoverHint(w, h){
 
 /* ---------- the map ---------- */
 function groundSprite(area){
-  return bake('ground|' + area.id, 32 * MAP_N, 16 * MAP_N + 16, 16 * MAP_N, 8, 0, 0, () => {
-    for (let j = 0; j < MAP_N; j++) for (let i = 0; i < MAP_N; i++){
+  const N = area.size || MAP_N;
+  return bake('ground|' + area.id, 32 * N, 16 * N + 16, 16 * N, 8, 0, 0, () => {
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){
       const [x, y] = tilePos(i, j), t = GROUND_TYPES[area.ground[j][i]];
-      if (i === MAP_N - 1 || j === MAP_N - 1) drawEdge(x, y, t); else drawFlat(x, y, t);
+      if (i === N - 1 || j === N - 1) drawEdge(x, y, t); else drawFlat(x, y, t);
       if (t === 'dirt' && hash(i, j, 50) < .4) drawCrack(x, y, i * 9 + j);
     }
   });

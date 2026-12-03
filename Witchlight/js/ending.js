@@ -24,7 +24,7 @@ function beginEnding(w, how){
 /* Put the Unlit on the grass, as far from you as it can stand, and start the fight. */
 function callUnlit(w, how){
   const hero = w.hero, free = [];
-  for (let j = 0; j < MAP_N; j++) for (let i = 0; i < MAP_N; i++) if (!isSolid(w, i, j) && !actorAt(w, i, j)) free.push({ i, j });
+  for (let j = 0; j < mapN; j++) for (let i = 0; i < mapN; i++) if (!isSolid(w, i, j) && !actorAt(w, i, j)) free.push({ i, j });
   const spot = free.sort((a, b) => Math.abs(tileDist(hero, a) - 6) - Math.abs(tileDist(hero, b) - 6))[0];       // about six tiles away
   const foe = newEnemy(ENEMIES.unlit, spot.i, spot.j);
   w.enemies.push(foe); w.actors.push(foe);

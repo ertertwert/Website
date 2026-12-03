@@ -90,11 +90,11 @@ const TERRAIN = {
 const REACH_PLACES = [
   { id:'ruin',   x:6,  y:2,  name:'THE HOLLOW RUIN',  icon:'ruin',   area:'ruin' },
   { id:'barrow', x:24, y:2,  name:'THE GLASS BARROW', icon:'barrow', area:'barrow' },
-  { id:'town',   x:26, y:11, name:'LASTLIGHT',        icon:'town',   area:'lastlight' },
-  { id:'caravan', x:3, y:12, name:'THE BROKEN CARAVAN', icon:'wreck', area:'caravan', hidden:true },    // hidden: not on the map until someone marks it
+  { id:'town',   x:26, y:11, name:'LASTLIGHT',        icon:'town',   area:'lastlight', seen:true },    // seen: on everyone's map from the start
+  { id:'caravan', x:3, y:12, name:'THE BROKEN CARAVAN', icon:'wreck', area:'caravan', hidden:true },    // hidden: cannot be sighted from afar. Someone must mark it, or you must all but walk into it
   { id:'hermit',     x:9,  y:11, name:"THISTLE'S HOLLOW",  icon:'hut',    area:'hermit' },
   { id:'reavers',    x:38, y:8,  name:'THE REAVER CAMP',   icon:'camp',   area:'reavers' },
-  { id:'cinderford', x:49, y:16, name:'CINDERFORD',        icon:'town',   area:'cinderford' },
+  { id:'cinderford', x:49, y:16, name:'CINDERFORD',        icon:'town',   area:'cinderford', seen:true },
   { id:'cave',       x:15, y:18, name:'THE WEEPING CAVE',  icon:'cave',   area:'cave' },
   { id:'archive',    x:34, y:20, name:'THE QUIET ARCHIVE', icon:'vault',  area:'archive' },
   { id:'crypt',      x:50, y:5,  name:'THE ASHEN CRYPT',   icon:'crypt',  area:'crypt' },
@@ -172,7 +172,7 @@ function enterArea(id, arrive){
   let w = Game.areas[id];
   if (w && restockDue(w)) w = Game.areas[id] = restockArea(w);
   else if (!w) w = Game.areas[id] = newWorld(Game.hero, AREAS[id], Game.clock, arrive);
-  else placeHero(w, Game.hero, arrive);
+  else { mapN = w.size || MAP_N; placeHero(w, Game.hero, arrive); }          // map.js: places can differ in size
   w.clock = Game.clock;
   world = w; App.screen = 'play';
 }
@@ -224,20 +224,34 @@ function leaveArea(){
 }
 
 const worldChar = (x, y) => (WORLD_ROWS[y] || '')[x] || '^';
-const onMap = l => !l.hidden || !!Game.known[l.id];
+/* What is on your map. Most places are NOT, until you come near enough to sight them or somebody tells you
+   of them (both set Game.known). A few big ones have seen:true and are on the map from the start.
+   How far you can sight a place grows with Perception. (guess) */
+const onMap = l => !!l.seen || !!Game.known[l.id];
+const sightRange = ch => Math.max(1, 2 + (ch.stats.PER >> 1) + weatherNow().sight);          // 2 cells at Perception 1, 4 at 5, 7 at 10, then the weather (weather.js)
+const HIDDEN_RANGE = 1;                                    // hidden places are only found from the very next cell
+function lookAround(){
+  const far = sightRange(Game.hero);
+  for (const l of LOCATIONS){
+    const away = Math.max(Math.abs(l.x - Game.pos.x), Math.abs(l.y - Game.pos.y));
+    if (Game.known[l.id] || away > (l.hidden ? HIDDEN_RANGE : far)) continue;
+    Game.known[l.id] = true; playSound('click');
+    say(world, (l.hidden ? 'YOU STUMBLE ON ' : 'YOU SIGHT ') + l.name + '.', 'b3');
+  }
+}
 const locationAt = (x, y) => LOCATIONS.find(l => l.x === x && l.y === y && onMap(l)) || null;
 const terrainAt = (x, y) => TERRAIN[worldChar(x, y)] || TERRAIN['='];      // places sit on the road
-const isRoadLike = (x, y) => worldChar(x, y) === '=' || !!locationAt(x, y);
+const isRoadLike = (x, y) => worldChar(x, y) === '=' || LOCATIONS.some(l => l.x === x && l.y === y && !l.hidden);      // not locationAt: the ground is drawn once and must not change as places are found
 
 /* Survival makes you faster and harder to surprise. (guess) */
 function travelMinutes(ch, terrain){
-  return Math.round(terrain.minutes * (1 - ch.skills.survival / 250) * (hasPerk(ch, 'wayfarer') ? .75 : 1));
+  return Math.round(terrain.minutes * (1 - ch.skills.survival / 250) * (hasPerk(ch, 'wayfarer') ? .75 : 1) * weatherNow().pace);          // weather.js
 }
 function encounterChance(ch, danger){
-  return danger * (isNight(Game.clock) ? 1.5 : 1) * (1 - Math.min(ch.skills.survival, 150) / 200) * (hasPerk(ch, 'wayfarer') ? .5 : 1);
+  return danger * (isNight(Game.clock) ? 1.5 : 1) * (1 - Math.min(ch.skills.survival, 150) / 200) * (hasPerk(ch, 'wayfarer') ? .5 : 1) * (1 - weatherNow().hide / 100);
 }
 const encounterFortune = ch => 10 + ch.stats.LCK * 4;        // % of encounters that go your way (rules doc)
-const spotChance = ch => clamp(30 + ch.stats.PER * 6 + Math.floor(ch.skills.survival / 5), 5, 95);  // % to see trouble first: sharp eyes, and Survival to read the tracks (guess)
+const spotChance = ch => clamp(30 + ch.stats.PER * 6 + Math.floor(ch.skills.survival / 5) + weatherNow().spot, 5, 95);  // % to see trouble first: sharp eyes, and Survival to read the tracks (guess)
 /* Ways out of an ambush other than fighting. n is how many of them there are. All (guess). */
 const REAVER_TOLL = 30, TALK_XP = 25;                          // coin per reaver to be let past; XP per reaver talked down
 const talkChance = (ch, n) => clamp(ch.skills.speech + ch.stats.CHA * 3 - 25 - n * 10, 5, 95);
@@ -282,9 +296,9 @@ async function travel(path){
     Game.pos = { x:cell.x, y:cell.y }; playSound('step');
     Game.clock += travelMinutes(ch, terrain);
     if (terrain.blight && d100() > ch.blightRes){ addBlight(ch, terrain.blight); say(world, 'THE BLIGHT SEEPS IN. BLIGHT ' + ch.blight + '.', 'm2'); }
-    for (const l of LOCATIONS) if (!Game.known[l.id] && !l.hidden && Math.max(Math.abs(l.x - cell.x), Math.abs(l.y - cell.y)) <= 4){
-      Game.known[l.id] = true; say(world, 'YOU SIGHT ' + l.name + '.', 'b3'); }
+    lookAround();
     const here = locationAt(cell.x, cell.y);
+    if (!here && (digCache() || meetHunt() || plusTerror() || roadEvent())) break;          // roadside.js: a buried cache under your feet, or something by the road that is not a fight
     if (!here && d100() <= encounterChance(ch, terrain.danger)){ randomEncounter(false); break; }
     /* orders given while walking (the map screen sets them): Space stops here, a click heads somewhere else */
     if (WorldMap.stop) break;
@@ -408,6 +422,7 @@ function makeCamp(){
   if (eased) addBlight(ch, -eased);            // before healing, so health can fill the room Blight gives back
   ch.hp = Math.min(ch.maxHp, ch.hp + Math.ceil(ch.maxHp / 2));
   say(world, 'YOU CAMP FOR ' + CAMP_HOURS + ' HOURS. FOCUS RESTORED, WOUNDS EASED.' + (eased ? ' BLIGHT ' + ch.blight + '.' : ''), 'c4');
+  restWithBlight(world);          // growth.js: heavy Blight may settle in you for good as a Blight mark
   /* Survival is your % chance to forage ashbloom while you camp (guess) */
   if (d100() <= ch.skills.survival){ const n = roll(1, 2); takeItem(ch, makeStack('ashbloom', n)); say(world, 'YOU FORAGE ' + n + ' ASHBLOOM NEAR CAMP.', 'b3'); }
 }
@@ -527,8 +542,7 @@ function drawWorldCell(x, y){
 }
 const worldSprite = () => bake('worldmap-' + Game.region, WORLD_W * CELL, WORLD_H * CELL, 0, 0, 0, 0, () => {
   for (let y = 0; y < WORLD_H; y++) for (let x = 0; x < WORLD_W; x++) drawWorldCell(x, y);
-  for (const l of LOCATIONS) if (!l.hidden) sprite(WORLD_ICONS[l.icon], WORLD_ICON_MAP, l.x * CELL, l.y * CELL);
-});
+});      // places are not part of this picture: they are drawn on top each frame, once they are on your map
 function hoursText(minutes){ const h = minutes / 60 | 0, m = minutes % 60; return (h ? h + 'H' : '') + (h && m ? ' ' : '') + (m || !h ? m + 'M' : ''); }
 
 /* ---------- the screen ---------- */
@@ -561,16 +575,19 @@ Screens.worldmap = function(){
   rect(0, 0, SCREEN_W, SCREEN_H, 'k');
   zoomed(() => stamp(worldSprite(), 0, 0));
 
-  /* place names, once you have seen them. Hidden places are drawn only once someone marks them. */
+  /* the places on your map (see onMap), and their names once you have been near or been told */
+  if (idle) lookAround();
+  zoomed(() => { for (const l of LOCATIONS) if (onMap(l)) sprite(WORLD_ICONS[l.icon], WORLD_ICON_MAP, l.x * CELL, l.y * CELL); drawCaches(); drawHunt(); });      // drawCaches: the X of a treasure map (roadside.js)
   for (const l of LOCATIONS){
     if (!onMap(l)) continue;
-    if (l.hidden) zoomed(() => sprite(WORLD_ICONS[l.icon], WORLD_ICON_MAP, l.x * CELL, l.y * CELL));
     if (z < 1 && !Game.known[l.id]) continue;                            // zoomed out: only the names you know, to keep it readable
     const name = Game.known[l.id] ? l.name : 'UNKNOWN', mid = sx(l.x + .5), y = sy(l.y + 1) + 2;
     if (mid < 0 || mid > SCREEN_W) continue;                             // the place itself is off the screen
     const x = clamp(mid - (textWidth(name) >> 1), 2, SCREEN_W - textWidth(name) - 2);    // keep the whole name readable at the edges
     text(name, x + 1, y + 1, 'k'); text(name, x, y, Game.known[l.id] ? 'w' : 'c3');
   }
+
+  tickWeather(); drawWeather();          // weather.js
 
   /* the route to the cell under the pointer */
   let hint = null;
@@ -617,7 +634,7 @@ Screens.worldmap = function(){
 
   if (uiButton(300, 3, 40, 'QUESTS', { disabled: !idle, hint:'JOURNAL: YOUR QUESTS (J OR Q)' })) App.overlay = 'journal';
   if (uiButton(342, 3, 38, 'CRAFT', { disabled: !idle, hint:'CRAFTING: MAKE THINGS FROM MATERIALS (K)' })) App.overlay = 'craft';
-  const banner = 'DAY ' + ((Game.clock / 1440 | 0) + 1) + ' - ' + clockText(Game.clock) + ' - ' + WORLD_NAME;
+  const banner = 'DAY ' + ((Game.clock / 1440 | 0) + 1) + ' - ' + clockText(Game.clock) + ' - ' + WORLD_NAME + (weatherNow().name ? ' - ' + weatherNow().name : '');
   frame(4, 4, textWidth(banner) + 10, 11, 'u2'); text(banner, 9, 7, 'b3');
   hint = Input.hint || hint || (idle ? (here ? 'CLICK THE MAP TO TRAVEL, OR ENTER ' + here.name : 'CLICK TO TRAVEL. WASD LOOKS AROUND, THE WHEEL ZOOMS, M SHOWS THE WHOLE MAP.') : null);
   if (hint && !WorldMap.event){ frame(4, 17, textWidth(hint) + 10, 11, 'u1'); text(hint, 9, 20, 'w'); }

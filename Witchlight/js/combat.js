@@ -19,9 +19,10 @@ function newWorld(ch, area, clock, arrive){
     look:{ x:0, y:0, nowX:0, nowY:0 },       // how far WASD or the arrow keys have slid the view
     log:[], floaters:[], shots:[], cam:null, xpGained:0, fightXp:0, fightKills:0, fightHides:0, levelsGained:0
   };
-  for (let j = 0; j < MAP_N; j++){
+  mapN = world.size = area.size || MAP_N;          // map.js: big places say how big they are
+  for (let j = 0; j < mapN; j++){
     world.objects.push([]);
-    for (let i = 0; i < MAP_N; i++){
+    for (let i = 0; i < mapN; i++){
       const ch2 = area.objects[j][i], type = OBJECT_TYPES[ch2] || null;
       world.objects[j].push(type);
       if (type) world.statics.push({ i, j, type, code: ch2 });
@@ -463,6 +464,8 @@ function useBlocker(world, key){
   if (use.heal && hero.hp >= hero.maxHp) return 'HEALTH IS FULL';
   if (use.cure && !hero.blight) return 'NO BLIGHT TO EASE';
   if (use.focus && hero.focus >= hero.maxFocus) return 'FOCUS IS FULL';
+  if (use.skill && world.mode === 'combat') return 'NOT IN A FIGHT';          // books (relics.js)
+  if (use.skill && hero.skills[use.skill] >= SKILL_MAX) return 'NOTHING LEFT TO LEARN';
   if (world.mode === 'combat' && (world.turn !== hero || hero.ap < smallCost(hero))) return 'NEEDS ' + smallCost(hero) + ' AP ON YOUR TURN';
   return null;
 }
@@ -478,6 +481,7 @@ function heroUse(world, key){
     say(world, 'YOU USE THE ' + STACKS[key].name + ': +' + (hero.hp - before) + ' HEALTH.', 'c4'); floater(world, hero, '+' + (hero.hp - before), 'w');
   }
   if (use.focus){ hero.focus = Math.min(hero.maxFocus, hero.focus + use.focus); say(world, 'YOU DRINK THE ' + STACKS[key].name + '. FOCUS ' + hero.focus + '/' + hero.maxFocus + '.', 'm2'); }
+  if (use.skill){ hero.skills[use.skill] = Math.min(SKILL_MAX, hero.skills[use.skill] + use.gain); say(world, 'YOU READ ' + STACKS[key].name + '. ' + SKILL_BY_ID[use.skill].name + ' +' + use.gain + '.', 'b3'); checkSpells(hero); }
   if (use.cure){ addBlight(hero, -Math.min(use.cure, hero.blight)); say(world, 'YOU DRINK THE ' + STACKS[key].name + '. BLIGHT ' + hero.blight + '.', 'c4'); }
   refreshCharacter(hero);
 }

@@ -1,7 +1,10 @@
 /* map.js
    The hand-made areas, plus the grid questions the rules ask:
    how far, can I walk there, can I see it, is it in cover. */
-const MAP_N = 14;
+const MAP_N = 14;          // tiles along each side of an ordinary place
+/* A place can be bigger: give its area size:N (rows and columns). mapN is the size of the place you are in now,
+   set by newWorld (combat.js) and by the play screen each frame. */
+let mapN = MAP_N;
 /* Each area is two text grids. Columns are i (down-right on screen), rows are
    j (down-left).
    Ground:   . dirt   = road   f ruin floor
@@ -187,7 +190,7 @@ const OBJECT_TYPES = {
 
 /* Tile (i, j) to pixels, relative to the map's top corner. */
 const tilePos = (i, j) => [(i - j) * 16, (i + j) * 8];
-const inMap = (i, j) => i >= 0 && j >= 0 && i < MAP_N && j < MAP_N;
+const inMap = (i, j) => i >= 0 && j >= 0 && i < mapN && j < mapN;
 /* Distance is the larger of the two gaps, so diagonals count as 1. */
 const tileDist = (a, b) => Math.max(Math.abs(a.i - b.i), Math.abs(a.j - b.j));
 
@@ -227,7 +230,7 @@ function hasCover(world, from, to){
    tile or walk through another fighter. Returns a list of tiles, or null. */
 const STEPS = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 function findPath(world, from, isGoal){
-  const key = (i, j) => j * MAP_N + i;
+  const key = (i, j) => j * mapN + i;
   const cameFrom = new Map([[key(from.i, from.j), null]]);
   const queue = [{ i: from.i, j: from.j }];
   while (queue.length){
