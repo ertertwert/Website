@@ -37,7 +37,7 @@ companions, saved games and two three-floor dungeons.
 | `js/shore.js` | The second act's own map, THE GREY SHORE: its terrain, places, road encounters and travel rules. Maps are listed in `REGIONS` in `js/worldmap.js`, and `M` only ever shows the one you are on |
 | `js/shoreplaces.js` | What stands on the Grey Shore: ten enemies and their pictures, new gear, two towns and nine dungeon floors |
 | `js/shorefolk.js` | The second act's story, THE SISTER LAMP: eight people, six quests, the Wreckers' Cove, and the choice and ending pages |
-| `js/home.js` | Your own house in Lastlight: the strongbox that stores things, and the free bed |
+| `js/home.js` | Your own homes (the house in Lastlight, the room in the Undercroft): the free bed, and the strongbox both of them share |
 | `js/save.js` | Saved games: turning the game into text and back, the six slots, quick save, the save panel |
 | `js/sound.js` | Sound effects, all made in code: two raw ingredients (tone, hiss) and a recipe per sound |
 | `js/music.js` | Background music from your own .mp3 files in `music/`: which file names it looks for, and the fallbacks |

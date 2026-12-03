@@ -411,7 +411,8 @@ undercroft:shorePlace({ id:'undercroft', name:'THE UNDERCROFT', town:true,
 "#.......w.....",
 "#.G..c..#..D..",
 "#.......#.....",
-"#............."],
+"#.....%......."],
+  loot:{ '%':{ name:'YOUR STRONGBOX', items:() => [] } },          // the room you can rent from Oona (home.js, shorefolk.js)
   people:{ O:'oona', Q:'quill', G:'pell', D:'amble' }}),
 
 /* ----- the Eel-House: a wild place in the marsh ----- */

@@ -194,7 +194,7 @@ function findHover(w, ox, oy, z = 1){
 function hoverHint(w, h){
   if (!h) return null;
   if (h.type === 'talk') return h.npc.name + ', ' + h.npc.person.role + ': CLICK TO TALK';
-  if (h.type === 'loot' && h.box.code === '%') return Game.flags.home ? 'YOUR STRONGBOX: CLICK TO STORE THINGS OR SLEEP' : 'A HOUSE FOR SALE. ASK WARDEN OSK AT THE GATE';
+  if (h.type === 'loot' && h.box.code === '%') return ownsHomeHere(w) ? 'YOUR STRONGBOX: CLICK TO STORE THINGS OR SLEEP' : homeHere(w).sale;
   if (h.type === 'loot' && h.box.code === 'd') return h.blocked ? 'OLD-WORLD CONSOLE: FINISH THE FIGHT FIRST' : !h.box.machine ? 'OLD-WORLD CONSOLE: DARK'
     : 'OLD-WORLD CONSOLE: ' + (w.hero.skills.machine < h.box.machine ? 'NEEDS MACHINE LORE ' + h.box.machine + ' (YOURS ' + w.hero.skills.machine + ')' : 'CLICK TO ORDER THE MACHINES HERE TO STAND DOWN');
   if (h.type === 'loot' && h.box.lock && !h.blocked) return h.box.name + ': LOCKED. ' + (lockBlocker(w.hero, h.box) || 'CLICK TO TRY THE LOCK: ' + lockChance(w.hero, h.box.lock) + '%, ' + LOCK_MINUTES + ' MINUTES A TRY');

@@ -6,8 +6,26 @@
    town like any crate. Owning the house is the flag Game.flags.home.
    Top: moving things in and out. Bottom: the strongbox panel. */
 
+/* There are two homes: the gatehouse in Lastlight and a room in the Undercroft (shorefolk.js sells that one).
+   Each is its own purchase, but their strongboxes are a matched pair: both open onto the same things,
+   so nothing has to be carried from one map to the other. */
+const HOMES = {
+  lastlight: { flag:'home',  title:'YOUR HOUSE IN LASTLIGHT',       sale:'A HOUSE FOR SALE. ASK WARDEN OSK AT THE GATE',  shut:'THIS HOUSE IS FOR SALE. WARDEN OSK AT THE GATE HOLDS THE KEY.' },
+  undercroft:{ flag:'home2', title:'YOUR ROOM IN THE UNDERCROFT',   sale:'A ROOM TO LET. ASK ARCHIVIST OONA',             shut:'THIS ROOM IS TO LET. ARCHIVIST OONA KEEPS THE ROLLS, AND THE KEYS.' }
+};
+const homeHere = w => HOMES[w.area.id] || HOMES.lastlight;
+const ownsHomeHere = w => !!Game.flags[homeHere(w).flag];
+/* The one real strongbox is the box in Lastlight. Any other strongbox hands over to it
+   (and pours into it anything it was holding itself). */
+function sharedStrongbox(box){
+  const town = Game.areas.lastlight, main = town && town.containers.find(c => c.code === '%');
+  if (!main || main === box) return box;
+  for (const item of box.items.splice(0)) addToStock(main.items, item);
+  return main;
+}
 function openStash(w, box){
-  if (!Game.flags.home){ playSound('locked'); say(w, 'THIS HOUSE IS FOR SALE. WARDEN OSK AT THE GATE HOLDS THE KEY.', 'c4'); return; }
+  if (!ownsHomeHere(w)){ playSound('locked'); say(w, homeHere(w).shut, 'c4'); return; }
+  box = sharedStrongbox(box);
   box.name = 'YOUR STRONGBOX';
   Object.assign(Stash, { box, pick:null, pages:[0, 0] });
   playSound('open'); App.overlay = 'stash';
@@ -44,7 +62,7 @@ const STASH_ROWS = 9;
 Overlays.stash = function(){
   const w = world, ch = w.hero, box = Stash.box;
   dim(); frame(22, 8, 340, 190, 'u1');
-  text('YOUR HOUSE IN LASTLIGHT', 30, 14, 'b3'); textRight(clockText(w.clock), 354, 14, 'c3');
+  text(homeHere(w).title, 30, 14, 'b3'); textRight(clockText(w.clock), 354, 14, 'c3');
   const mine = packItems(ch).filter(item => !(item.kind === 'stack' && STACKS[item.key].quest));       // quest things stay with you
   /* two lists side by side: what you carry, what the box holds */
   const column = (list, side, x, title) => {
@@ -80,7 +98,7 @@ Overlays.stash = function(){
   } else {
     Stash.pick = null;
     text('CLICK A THING TO PICK IT. DOUBLE CLICK MOVES ALL OF IT ACROSS.', 30, 156, 'c3');
-    text('WHAT YOU LEAVE HERE STAYS HERE. NOTHING IN THE STRONGBOX WEIGHS YOU DOWN.', 30, 164, 'c3');
+    text('YOUR STRONGBOXES IN LASTLIGHT AND THE UNDERCROFT HOLD THE SAME THINGS.', 30, 164, 'c3');
   }
   weightLine(ch, 30, 172);
   if (uiButton(224, 180, 78, 'SLEEP ' + CAMP_HOURS + ' HOURS', { hint:'YOUR OWN BED: FREE. RESTORES HEALTH AND FOCUS AND EASES ' + INN_BLIGHT + ' BLIGHT.' })){ sleepInBed(w, 0); toast('YOU SLEEP IN YOUR OWN BED.'); }

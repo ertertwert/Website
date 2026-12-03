@@ -78,6 +78,7 @@ Object.assign(QUESTS, {
 });
 
 /* ---------- 3. the people ---------- */
+const ROOM_COST = 400;                       // (guess) coin for the room in the Undercroft
 const afterLamp = () => !!Game.flags.sisterEnd;
 Object.assign(PEOPLE, {
 
@@ -162,6 +163,7 @@ Object.assign(PEOPLE, {
       start:{ text:'EVERY SOUL WHO EVER SAILED FROM THIS CITY IS IN THESE ROLLS, AND I CANNOT CLOSE A PAGE UNTIL I KNOW ITS OWNER IS AT REST. I HAVE A GREAT MANY OPEN PAGES.',
         options:[
           { label:'WHAT WAS THIS CITY?', to:'city' },
+          { label:'IS THERE A ROOM TO BE HAD DOWN HERE?', to:'room', show:() => !Game.flags.home2 },
           { label:'TELL ME ABOUT THE TIDE WHEEL.', to:'wheel', show:() => !!Game.flags.metMarl },
           ...questOptions('drowned', { ask:'HOW DOES A PAGE GET CLOSED?', offer:'drowned', report:'ABOUT YOUR OPEN PAGES.',
             waiting:'I FEEL IT WHEN ONE LIES DOWN. NOT ENOUGH HAVE.',
@@ -169,6 +171,12 @@ Object.assign(PEOPLE, {
           checkOption('said_oona', { stat:'INT', value:8 }, 'TWELVE KEEPERS, BUT THIRTEEN BEDS PAID FOR.',
             '...SHOW ME. YES. A THIRTEENTH, NEVER NAMED, PAID FROM THE LAMP\'S OWN PURSE EVERY YEAR FOR A HUNDRED YEARS. THE KEEPERS WERE NOT KEEPING THE LAMP. THEY WERE KEEPING SOMETHING IN.', { skill:'machine', up:5, xp:200 }),
           { label:'GOODBYE.', leave:true }] },
+      /* a second home (home.js). Its strongbox opens onto the same things as the one in Lastlight */
+      room:{ text:'THE ALCOVE BY THE SOUTH STAIR. A BED, A LAMP THAT IS OURS AND NOT HERS, AND AN IRON STRONGBOX. THE OLD CITY MADE THOSE BOXES IN PAIRS: WHAT IS PUT IN ONE CAN BE TAKEN OUT OF ITS TWIN, HOWEVER FAR APART THEY STAND. IF YOU KEEP THE TWIN OF THIS ONE SOMEWHERE WEST OF THE HILLS, YOU WILL FIND YOUR THINGS ALREADY IN IT. ' + ROOM_COST + ' COIN TO THE ROLLS AND I WRITE YOUR NAME BY IT.',
+        options:[{ label:'WRITE MY NAME.', cost:() => ROOM_COST, then:'start',
+            run(w){ payCoin(w.hero, -ROOM_COST); Game.flags.home2 = true; playSound('quest');
+              return 'THERE. YOU ARE IN THE ROLLS, AMONG THE LIVING, WHICH IS THE SHORTER LIST. THE BED COSTS YOU NOTHING, AND THE BOX IS BY THE SOUTH WALL.'; } },
+          { label:'NOT NOW.', to:'start' }] },
       city:{ text:'THE LAST PORT. WHEN THE REACH BURNED, THIS COAST DID NOT, BECAUSE THE SISTER WAS LIT. THE CITY TOLD THE SEA WHEN TO COME AND GO, AND MADE EVERY LAMP FROM HERE TO THE HILLS. THEN SHE TURNED, AND THE SEA CAME IN AND STAYED. WE WENT DOWN INTO THE TUNNELS, WHERE HER LIGHT CANNOT REACH.' },
       wheel:{ text:'A BRASS WHEEL AS WIDE AS A SHIELD, IN THE TIDE HALL UNDER THE DROWNED QUARTER. SET IN THE SOCKET AT THE CAUSEWAY, IT DRAWS THE SEA OFF THE STONES. THE CREW THAT WORKED THE HALL DROWNED AT THEIR POSTS AND HAVE NOT LEFT THEM. BRING FIRE-PROOF NERVES: FLAME DOES LITTLE TO WET CLOTH.' },
       drowned:{ text:'THE DROWNED WALK BECAUSE THE LIGHT CALLED THEM AND NEVER LET GO. PUT ONE DOWN AND IT STAYS DOWN, AND I FEEL THE PAGE GO QUIET UNDER MY HAND. SIX WOULD BE A BEGINNING.',
