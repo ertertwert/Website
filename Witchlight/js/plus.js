@@ -1,5 +1,5 @@
 /* plus.js
-   New game plus: once the main quest is finished, the same hero can walk the road again.
+   New game plus: once both acts are finished (THE LAMP THAT CALLS, then THE SISTER LAMP on the Grey Shore), the same hero can walk the road again.
      - You keep your level, stats, skills, perks, spells and everything you wear and carry.
      - The world starts over: quests, places, shops, people's trust, your house and your companions.
      - Every enemy is much stronger and worth more XP, and the level cap rises.
@@ -21,7 +21,7 @@ function startPlus(){
 }
 
 /* The Lampwright offers it once the story is over. */
-addTalk('lampwright', [{ label:'I WOULD WALK THE ROAD AGAIN. (NEW GAME PLUS)', to:'plus', show:() => !!Game.flags.lampEnd }], {
+addTalk('lampwright', [{ label:'I WOULD WALK THE ROAD AGAIN. (NEW GAME PLUS)', to:'plus', show:() => !!Game.flags.lampEnd && !!Game.flags.sisterEnd }], {
   plus:{ text:() => 'THEN SLEEP HERE, AND WAKE WHERE YOU FIRST WOKE. YOU WILL KEEP ALL THAT YOU ARE AND ALL THAT YOU CARRY. THE WORLD WILL NOT KEEP ANYTHING: EVERY QUEST UNDONE, EVERY DOOR SHUT, YOUR COMPANIONS AND YOUR HOUSE AND ALL IN ITS STRONGBOX GONE. AND EVERYTHING THAT HUNTS OUT THERE WILL BE FAR STRONGER THAN YOU REMEMBER. YOU COULD RISE TO LEVEL ' + (levelCap() + PLUS.levels) + '. SAVE FIRST IF YOU WANT TO KEEP THIS ROAD AS IT IS.',
     options:[{ label:'BEGIN NEW GAME PLUS.', run(){ startPlus(); } }, { label:'NOT YET.', to:'start' }] }
 });

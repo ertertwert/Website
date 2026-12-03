@@ -47,12 +47,12 @@ function saveSettings(){
 
 const NIGHT_STARTS = 19 * 60, NIGHT_ENDS = 6 * 60;   // minutes since midnight
 function isNight(clock){ const m = clock % 1440; return m >= NIGHT_STARTS || m < NIGHT_ENDS; }
-/* Daylight is earned. Until this game's first main quest, THE LAMP THAT CALLS, is finished (or the game is a
+/* Daylight is earned. Until this game's second act, THE SISTER LAMP on the Grey Shore, is finished (or the game is a
    new game plus) everything is drawn in the night colours and the LIGHT option is locked. Whatever the
    option was set to is kept and takes over once it is unlocked. */
 function lightFree(){
   if (App.screen === 'title' || App.screen === 'creation') return false;
-  return !!(Game.flags.lampEnd || Game.plus);
+  return !!(Game.flags.sisterEnd || Game.plus);
 }
 /* Which palette to draw with, given the game clock in minutes. */
 function paletteFor(clock){

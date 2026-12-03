@@ -310,7 +310,10 @@ function endSister(how){
   const ch = Game.hero;
   Game.flags.sisterEnd = how;
   takeItem(ch, makeWeapon(how === 'lit' ? 'sisterLight' : 'darkGaff'));
-  const paid = completeQuest('sister');
+  const paid = completeQuest('sister') + (how === 'lit' ? ' DAYLIGHT RETURNS TO THE WORLD.' : '') + ' THE LIGHT OPTION IS UNLOCKED, AND THE LAMPWRIGHT WILL NOW SPEAK OF NEW GAME PLUS.';
+  /* daylight is unlocked from here on (lightFree() in palette.js). Relighting the lamp also turns it on, once,
+     if the option was still at night: it can be set back in the options. (guess) */
+  if (how === 'lit' && Settings.light === 'night'){ Settings.light = 'auto'; saveSettings(); }
   openEnding(shoreSlides('YOU CARRY AWAY ' + (how === 'lit' ? WEAPONS.sisterLight.name + ', A SPARE BURNER FROM THE LAMP ROOM THAT STILL HOLDS HER LIGHT' : WEAPONS.darkGaff.name + ', THE BOAT-HOOK YOU BROKE THE LENSES WITH, GONE BLACK AND VERY SHARP') + '. ' + paid));
 }
 /* The pages after the choice, written like the first ending from what you did and did not do. */

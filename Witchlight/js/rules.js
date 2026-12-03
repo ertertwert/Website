@@ -111,8 +111,9 @@ function blightFromSpell(spell, blightRes){
   return Math.max(1, Math.round(spell.focus * (100 - blightRes) / 100));
 }
 
-/* XP needed in total to reach a level: 100, 300, 600 ... */
-function xpForLevel(level){ return Math.round(50 * level * (level - 1) * (Game.hard ? HARD.xpNeeded : 1)); }
+/* XP needed in total to reach a level: 120, 360, 720 ... Raise XP_STEP to slow levelling, lower it to speed it up. */
+const XP_STEP = 60;               // (guess) was 50 until the person found levelling a little too fast
+function xpForLevel(level){ return Math.round(XP_STEP * level * (level - 1) * (Game.hard ? HARD.xpNeeded : 1)); }
 
 /* ---------- perks ---------- */
 const hasPerk = (ch, id) => ch.perks.includes(id);
@@ -139,9 +140,18 @@ function learnSpells(ch){
 }
 /* The next spell of a school this hero has not learned yet, as a line for the sheet. */
 const nextSpell = (ch, school) => Object.values(SPELLS).filter(s => s.school === school && !(ch.spells || []).includes(s)).sort((a, b) => a.level - b.level)[0] || null;
+/* What the next spell still needs, kept short so it fits on one line: X AT KINDLING 55 (9 MORE).
+   The level is only mentioned while the hero is still below it. */
+function spellNeed(ch, school){
+  const next = nextSpell(ch, school), have = ch.skills[school];
+  if (!next) return null;
+  return next.name + ' AT ' + SKILL_BY_ID[school].name + ' ' + next.skill
+    + (ch.level < next.level ? ' AND LEVEL ' + next.level : '')
+    + (have < next.skill ? ' (' + (next.skill - have) + ' MORE)' : '') + '.';
+}
 function nextSpellText(ch, school){
-  const next = nextSpell(ch, school);
-  return next ? ' NEXT SPELL: ' + next.name + ', LEARNED AS SOON AS YOU ARE LEVEL ' + next.level + ' WITH ' + SKILL_BY_ID[school].name + ' ' + next.skill + '.' : ' YOU KNOW EVERY SPELL OF THIS SCHOOL.';
+  const need = spellNeed(ch, school);
+  return need ? ' NEXT SPELL: ' + need : ' YOU KNOW EVERY SPELL OF THIS SCHOOL.';
 }
 /* What a spell costs this hero in Focus. */
 const focusCost = (ch, spell) => Math.max(1, spell.focus - (hasPerk(ch, 'deepFlame') ? 2 : 0));
@@ -173,7 +183,7 @@ function addBlight(ch, amount){
 
 const LEVEL_CAP = 20;             // (guess) in a first game. New game plus raises it: always ask levelCap()
 const SHORE_LEVELS = 10;          // reaching the second map, the Grey Shore, raises the cap to 30 (shore.js)
-const levelCap = () => LEVEL_CAP + PLUS.levels * (Game.plus || 0) + (Game.flags.shore ? SHORE_LEVELS : 0);
+const levelCap = () => LEVEL_CAP + PLUS.levels * (Game.plus || 0) + (Game.flags.shore || Game.plus ? SHORE_LEVELS : 0);      // a new game plus hero has already been to the shore
 const MASTER_LEVEL = 15;          // (guess) the level at which master perks appear. Keep the same as level: in PERKS (data.js)
 /* Add XP and apply any levels it earns. Each level gives health (2 + END / 2)
    and skill points (5 + INT) to spend. Returns how many levels were gained.

@@ -134,7 +134,7 @@ const Overlays = {
     const tip = drawSheetBody(ch, 50, 25);
     textRight('HOVER FOR DETAILS', 334, 14, 'c3');
     drawTip(tip, 46, 162, 240, 58);
-    if ((ch.pointsToSpend || ch.perksToPick) && world.mode === 'explore' && uiButton(232, 180, 56, 'LEVEL UP', { hot:true })) openLevelUp();
+    if ((ch.pointsToSpend || ch.perksToPick) && world.mode === 'explore' && uiButton(292, 165, 44, 'LEVEL UP', { hot:true })) openLevelUp();
     if (uiButton(292, 180, 44, 'CLOSE')) App.overlay = null;
   },
   /* Spending skill points after a level. Minus only takes back points placed
@@ -147,7 +147,7 @@ const Overlays = {
     let about = 'A RAISE IS +1, OR +2 IF TAGGED (*). THE COST IN POINTS GROWS WITH THE SKILL.', spellLine = null;      // spellLine: shown at the bottom while pointing at a magic skill
     SKILLS.forEach((s, n) => {
       const y = 33 + n*10, tagged = ch.tags.includes(s.id), paid = LevelUp.spent[s.id] || (LevelUp.spent[s.id] = []), spent = paid.length, v = ch.skills[s.id], cost = skillCost(v);
-      if (pointerIn(66, y - 2, 252, 10)){ rect(66, y - 2, 252, 10, 'u2'); about = s.name + ': ' + s.what + '. ' + STATS[s.main].name + ' AND ' + STATS[s.second].name + '.'; if (s.spell){ const next = nextSpell(ch, s.id); spellLine = next ? 'NEXT SPELL: ' + next.name + ' AT LEVEL ' + next.level + ' WITH ' + s.name + ' ' + next.skill + '.' : 'YOU KNOW EVERY ' + s.name + ' SPELL.'; } }
+      if (pointerIn(66, y - 2, 252, 10)){ rect(66, y - 2, 252, 10, 'u2'); about = s.name + ': ' + s.what + '. ' + STATS[s.main].name + ' AND ' + STATS[s.second].name + '.'; if (s.spell){ const need = spellNeed(ch, s.id); spellLine = need ? 'NEXT: ' + need : 'YOU KNOW EVERY ' + s.name + ' SPELL.'; } }
       text(s.name + (tagged ? ' *' : ''), 70, y, tagged ? 'b3' : 'w');
       text(s.group, 142, y, 'u3');
       textRight(v, 222, y, spent ? 'm3' : 'w');
@@ -204,7 +204,7 @@ const Overlays = {
     const free = lightFree();
     row('LIGHT', 22, [['AUTO','auto'],['DAY','day'],['NIGHT','night']], free ? Settings.light : 'night', v => { Settings.light = v; saveSettings(); },
       free ? 'AUTO FOLLOWS THE GAME CLOCK: DAY COLOURS UNTIL 19:00, THEN WITCHLIGHT.'
-           : 'THE WORLD IS DARK. AUTO AND DAY UNLOCK IN A GAME WHERE YOU HAVE FINISHED THE LAMP THAT CALLS, AND IN NEW GAME PLUS.',
+           : 'THE WORLD IS DARK. AUTO AND DAY UNLOCK IN A GAME WHERE YOU HAVE FINISHED THE SISTER LAMP ON THE GREY SHORE, AND IN NEW GAME PLUS.',
       v => !free && v !== 'night');
     /* hard mode, permadeath and spell blight are chosen when a game is started and cannot be changed afterwards */
     if (pointerIn(76, 37, 232, 15)){ rect(76, 37, 232, 15, 'u2'); about = 'HARD MODE, PERMADEATH AND SPELL BLIGHT ARE CHOSEN WHEN YOU START A NEW GAME. THEY CANNOT BE CHANGED AFTERWARDS.'; }

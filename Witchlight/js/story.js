@@ -97,10 +97,6 @@ function endStory(w, how){
   checkSpells(ch);
   ch.hp = ch.maxHp; ch.focus = ch.maxFocus;
   const paid = completeQuest('lamp');
-  /* daylight is unlocked from here on (lightFree() in palette.js). Mending the lamp also turns it on, once,
-     if the option was still at night: it can be set back in the options. (guess) */
-  if (how === 'lit' && Settings.light === 'night'){ Settings.light = 'auto'; saveSettings(); }
   /* the story of it is told by the ending pages (ending.js); this is only the list of what you gained */
-  return (how === 'lit' ? 'THE KEEPER\'S MANTLE IS YOURS, AND THE BLIGHT CANNOT TAKE HOLD IN YOU AGAIN. ' : 'KINDLING, MENDING AND WHISPERING +25. ') + paid
-    + (how === 'lit' ? ' DAYLIGHT RETURNS TO THE WORLD.' : '') + ' THE LIGHT OPTION IS UNLOCKED.';
+  return (how === 'lit' ? 'THE KEEPER\'S MANTLE IS YOURS, AND THE BLIGHT CANNOT TAKE HOLD IN YOU AGAIN. ' : 'KINDLING, MENDING AND WHISPERING +25. ') + paid;
 }
