@@ -193,15 +193,19 @@ const Overlays = {
     text('OPTIONS', 82, 13, 'b3'); textRight('ESC', 302, 13, 'c3');
     /* one row per option. Pointing at a row explains it at the bottom of the panel. */
     let about = 'F TOGGLES FULLSCREEN, V CHANGES THE SCREEN SIZE AND C THE CRT FILTER AT ANY TIME. CTRL+S QUICK SAVES.';
-    const row = (label, y, choices, value, set, help) => {
+    const row = (label, y, choices, value, set, help, locked = () => false) => {
       if (pointerIn(76, y - 2, 232, 15)){ rect(76, y - 2, 232, 15, 'u2'); about = help; }
       text(label, 82, y + 3, 'w');
       const w = choices.length === 2 ? 46 : choices.length === 3 ? 46 : 35;
-      choices.forEach(([name, v], n) => { if (uiButton(150 + n * (w + (choices.length === 4 ? 2 : 4)), y, w, name, { hot: value === v })) set(v); });
+      choices.forEach(([name, v], n) => { if (uiButton(150 + n * (w + (choices.length === 4 ? 2 : 4)), y, w, name, { hot: value === v, disabled: locked(v) })) set(v); });
     };
     const offOn = [['OFF', false], ['ON', true]], loud = [['OFF', 0], ['LOW', .33], ['MID', .66], ['HIGH', 1]];
-    row('LIGHT', 22, [['AUTO','auto'],['DAY','day'],['NIGHT','night']], Settings.light, v => { Settings.light = v; saveSettings(); },
-      'AUTO FOLLOWS THE GAME CLOCK: DAY COLOURS UNTIL 19:00, THEN WITCHLIGHT.');
+    /* daylight is locked until the first main quest is finished: see lightFree() in palette.js */
+    const free = lightFree();
+    row('LIGHT', 22, [['AUTO','auto'],['DAY','day'],['NIGHT','night']], free ? Settings.light : 'night', v => { Settings.light = v; saveSettings(); },
+      free ? 'AUTO FOLLOWS THE GAME CLOCK: DAY COLOURS UNTIL 19:00, THEN WITCHLIGHT.'
+           : 'THE WORLD IS DARK. AUTO AND DAY UNLOCK IN A GAME WHERE YOU HAVE FINISHED THE LAMP THAT CALLS, AND IN NEW GAME PLUS.',
+      v => !free && v !== 'night');
     /* hard mode, permadeath and spell blight are chosen when a game is started and cannot be changed afterwards */
     if (pointerIn(76, 37, 232, 15)){ rect(76, 37, 232, 15, 'u2'); about = 'HARD MODE, PERMADEATH AND SPELL BLIGHT ARE CHOSEN WHEN YOU START A NEW GAME. THEY CANNOT BE CHANGED AFTERWARDS.'; }
     text('THIS GAME', 82, 42, 'w');

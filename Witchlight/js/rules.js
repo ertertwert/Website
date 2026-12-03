@@ -172,7 +172,7 @@ function addBlight(ch, amount){
 }
 
 const LEVEL_CAP = 20;             // (guess) in a first game. New game plus raises it: always ask levelCap()
-const SHORE_LEVELS = 5;           // (guess) reaching the second map, the Grey Shore, lets you grow this much further (shore.js)
+const SHORE_LEVELS = 10;          // reaching the second map, the Grey Shore, raises the cap to 30 (shore.js)
 const levelCap = () => LEVEL_CAP + PLUS.levels * (Game.plus || 0) + (Game.flags.shore ? SHORE_LEVELS : 0);
 const MASTER_LEVEL = 15;          // (guess) the level at which master perks appear. Keep the same as level: in PERKS (data.js)
 /* Add XP and apply any levels it earns. Each level gives health (2 + END / 2)

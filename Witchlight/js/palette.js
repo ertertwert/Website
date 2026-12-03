@@ -28,7 +28,7 @@ B:{name:'B',k:'#0c0a18',void:'#07060f',
 /* Player options. "light" is auto (follows the game clock), day or night. */
 /* size: 'fit' (largest whole-number scale that fits), 'stretch' (fill the window), or a fixed scale 1, 2, 3...
    fullscreen: go fullscreen on the first click or key press. */
-const Settings = { light:'auto', spellBlight:false, size:'fit', fullscreen:true,
+const Settings = { light:'night', spellBlight:false, size:'fit', fullscreen:true,
   crt:false,                         // the old-screen filter (C)
   sound:.66, music:.66 };            // volumes from 0 (off) to 1
 try {
@@ -47,8 +47,16 @@ function saveSettings(){
 
 const NIGHT_STARTS = 19 * 60, NIGHT_ENDS = 6 * 60;   // minutes since midnight
 function isNight(clock){ const m = clock % 1440; return m >= NIGHT_STARTS || m < NIGHT_ENDS; }
+/* Daylight is earned. Until this game's first main quest, THE LAMP THAT CALLS, is finished (or the game is a
+   new game plus) everything is drawn in the night colours and the LIGHT option is locked. Whatever the
+   option was set to is kept and takes over once it is unlocked. */
+function lightFree(){
+  if (App.screen === 'title' || App.screen === 'creation') return false;
+  return !!(Game.flags.lampEnd || Game.plus);
+}
 /* Which palette to draw with, given the game clock in minutes. */
 function paletteFor(clock){
+  if (!lightFree()) return 'B';               // the world is dark until you have done something about it
   if (Settings.light === 'day') return 'A';
   if (Settings.light === 'night') return 'B';
   return isNight(clock) ? 'B' : 'A';
