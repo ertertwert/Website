@@ -39,11 +39,13 @@ Screens.play = function(dt){
   if (hover && Input.click){
     if (hover.type === 'move' && !hover.tooFar) heroWalk(w, hover.path);
     if (hover.type === 'attack') heroAttack(w, hover.target);
+    if (hover.type === 'charge') heroCharge(w, hover.target, hover.path);
     if (hover.type === 'ambush' && !hover.why) heroAmbush(w, hover.target);
     if (hover.type === 'cast') heroCast(w, hover.spell, hover.target);
     if (hover.type === 'loot' && !hover.blocked) openContainer(w, hover.box, hover.path);
     if (hover.type === 'talk') openTalk(w, hover.npc, hover.path);
   }
+  if (!App.overlay && w.busy && w.walking && Input.keys.includes(' ')) w.stopWalk = true;      // Space while walking: stop at the next tile
   if (!App.overlay && !w.busy){
     for (const key of Input.keys) if (key >= '1' && key <= '9' && (w.mode === 'explore' || w.turn === hero)) chooseSpell(w, +key - 1);
     if (Input.keys.includes(' ') || Input.keys.includes('Enter')) heroEndTurn(w);
@@ -156,7 +158,14 @@ function findHover(w, ox, oy, z = 1){
   }
   if (enemy && combat){
     if (w.casting !== null){ const spell = hero.spells[w.casting]; return { type:'cast', target:enemy, spell, ...spellOptions(w, spell, enemy) }; }
-    return { type:'attack', target:enemy, ...attackOptions(w, enemy) };
+    const o = attackOptions(w, enemy);
+    /* a melee weapon and an enemy out of reach: offer to walk up to it first (heroCharge in combat.js).
+       The walk goes as far as your AP allows, and the blow follows only if enough AP is left for it. */
+    if (o.melee && o.why === 'OUT OF REACH' && hero.ap >= 1){
+      const way = findPath(w, hero, (pi, pj) => Math.max(Math.abs(pi - enemy.i), Math.abs(pj - enemy.j)) <= 1);
+      if (way && way.length) return { type:'charge', target:enemy, ...o, why:null, path:way.slice(0, hero.ap), steps:way.length, strikes: hero.ap - way.length >= o.cost };
+    }
+    return { type:'attack', target:enemy, ...o };
   }
   /* someone to talk to: next to them already, or walk over first */
   const npc = (combat ? [] : [...w.npcs, ...w.allies.filter(a => a.alive)]).sort((a, b) => (b.i + b.j) - (a.i + a.j)).find(n => {
@@ -194,6 +203,8 @@ function hoverHint(w, h){
   if (h.type === 'move' && h.stairs && w.mode !== 'combat') return (h.stairs === '>' ? 'STAIRS DOWN TO ' : 'STAIRS UP TO ') + AREAS[w.area.stairs[h.stairs]].floor;
   if (h.type === 'move') return w.mode !== 'combat' ? null : (h.tooFar ? 'TOO FAR: ' : 'MOVE: ') + h.path.length + ' AP';
   const t = h.target, head = t.name + ' ' + t.hp + '/' + t.maxHp + ' - ';
+  if (h.type === 'charge') return head + (h.strikes ? 'CLOSE IN ' + h.steps + ' AP, THEN ' + h.weapon.def.name + ' ' + h.cost + ' AP'
+    : h.steps <= h.path.length ? 'CLOSE IN ' + h.steps + ' AP. NOT ENOUGH AP LEFT TO STRIKE' : 'TOO FAR TO REACH THIS TURN. CLICK TO WALK ' + h.path.length + ' AP CLOSER');
   if (h.type === 'ambush') return head + 'UNAWARE. ' + (h.why || 'CLICK TO AMBUSH: YOU ACT FIRST, +' + AMBUSH_HIT + ' TO HIT, +' + ambushCrit(w.hero) + '% CRITICAL');
   if (h.why) return head + h.why;
   const what = h.type === 'cast' ? h.spell.name : h.weapon.def.name, cost = h.type === 'cast' ? h.spell.ap : h.cost;
@@ -218,7 +229,7 @@ function drawWorld(w, ox, oy, hover){
   }
   const combat = w.mode === 'combat';
   if (combat && w.turn){ const [sx, sy] = actorScreen(w.turn, ox, oy); drawTileRing(sx, sy, 'b3'); }
-  if (hover && hover.type === 'move'){
+  if (hover && (hover.type === 'move' || hover.type === 'charge')){
     hover.path.forEach((t, n) => {
       const [x, y] = tilePos(t.i, t.j);
       if (n === hover.path.length - 1) drawTileRing(ox + x, oy + y, hover.tooFar ? 'h2' : 'magic');

@@ -102,6 +102,7 @@ addEventListener('keydown', e => {
     if (e.key.toLowerCase() === 'c'){ setCrt(!Settings.crt); toast(Settings.crt ? 'CRT FILTER ON (C)' : 'CRT FILTER OFF (C)'); return; }
   }
   firstGesture();
+  if (e.key === ' ' && e.repeat){ e.preventDefault(); return; }      // holding Space must not stop a walk and then end the turn as well
   Input.keys.push(e.key);
   if (e.key === ' ' || e.key === 'Backspace' || e.key === 'Tab' || e.key.startsWith('Arrow')) e.preventDefault();
 });

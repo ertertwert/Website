@@ -83,14 +83,19 @@ async function stepTo(actor, t){
   });
 }
 /* Walk the hero along a path. In a fight each tile costs 1 AP. While
-   exploring each tile takes 5 minutes, and a hound may notice you. */
+   exploring each tile takes 5 minutes, and a hound may notice you.
+   Space stops the walk at the next tile (play.js sets world.stopWalk): you keep the AP not yet spent.
+   Returns true if the whole path was walked. */
 async function heroWalk(world, path){
   if (world.busy) return;
   world.busy = true; world.look.x = world.look.y = 0;
+  world.walking = true; world.stopWalk = false;
   const hero = world.hero;
-  let leaving = false, stairs = null;
+  let leaving = false, stairs = null, walked = 0;
   for (const t of path){
+    if (world.stopWalk){ if (world.mode === 'combat') say(world, 'YOU STOP SHORT. ' + hero.ap + ' AP LEFT.', 'c4'); break; }
     if (world.mode === 'combat'){ if (hero.ap < 1) break; hero.ap--; }
+    walked++;
     /* a companion standing in the way swaps places with you */
     const friend = world.mode === 'explore' && world.allies.find(a => a.alive && a.i === t.i && a.j === t.j);
     if (friend) allyStep(friend, { i:hero.i, j:hero.j });
@@ -115,9 +120,17 @@ async function heroWalk(world, path){
   }
   /* give stragglers a moment to catch up */
   for (let n = 0; n < 3 && !leaving && !stairs && world.mode === 'explore' && followHero(world); n++) await wait(WALK_MS * .8);
-  world.busy = false;
+  world.busy = false; world.walking = false;
   if (leaving) leaveArea();
   if (stairs) takeStairs(world, stairs);          // worldmap.js
+  return walked === path.length && !leaving && !stairs;
+}
+/* A melee attack on an enemy out of reach: walk up to it, then strike if there is AP left for the blow.
+   Stopping the walk with Space calls off the attack too. */
+async function heroCharge(world, target, path){
+  if (world.busy || world.mode !== 'combat') return;
+  const arrived = await heroWalk(world, path);
+  if (arrived && world.mode === 'combat' && world.turn === world.hero && target.alive) await heroAttack(world, target);
 }
 /* Sneak's other use: strike an enemy that has not noticed you. (guess) */
 const AMBUSH_HIT = 20, ambushCrit = hero => Math.min(75, Math.floor(hero.skills.sneak / 2));
