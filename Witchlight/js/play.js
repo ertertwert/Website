@@ -12,7 +12,7 @@ Screens.play = function(dt){
   tickFidgets(w, dt);              // fidget.js: and anyone left standing gets bored
   tickCritters(w, dt);             // critters.js: the town dog, the birds and the tumbleweed
   tickPlaceWeather(w, dt);         // weather.js: the sky can change while you stand under it
-  for (const a of w.actors) a.shake = Math.max(0, a.shake - dt);
+  for (const a of w.actors){ a.shake = Math.max(0, a.shake - dt); if (!a.alive && a.deadFor !== undefined && a.deadFor < 10000) a.deadFor += dt; }          // deaths.js: how long each body has been falling
   for (const f of w.floaters) f.age += dt;
   w.floaters = w.floaters.filter(f => f.age < 900);
   if (w.mode !== 'over') fireCrackle(w, dt);            // sound.js
@@ -84,7 +84,7 @@ function useConsole(w, box){
   let xp = CONSOLE_XP, stopped = 0, hurtBoss = null;
   for (const e of w.enemies) if (e.alive && e.def.machine){
     if (e.def.boss){ e.hp = Math.ceil(e.hp / 2); hurtBoss = e; }
-    else { e.alive = false; e.hp = 0; stopped++; xp += e.xp >> 1; questEvent('kill', e); }
+    else { e.alive = false; e.deadFor = 0; e.hp = 0; stopped++; xp += e.xp >> 1; questEvent('kill', e); }
   }
   Game.flags['console_' + w.area.id] = true;         // quests can ask whether a place's console has been woken
   const up = grantXp(ch, xp);
@@ -254,7 +254,7 @@ function drawWorld(w, ox, oy, hover){
   }
   for (const a of w.actors){
     const [sx, sy] = actorScreen(a, ox, oy);
-    if (!a.alive){ if (a.kind === 'enemy'){ rect(sx - 4, sy, 8, 2, 'c1'); rect(sx - 2, sy - 1, 5, 1, 'c2'); px(sx + 1, sy - 1, 'h2'); } continue; }
+    if (!a.alive){ drawCorpse(a, sx, sy); continue; }          // deaths.js: bodies lie on the ground, under everyone still standing
     const jolt = a.shake > 0 ? ((a.shake / 45 | 0) % 2 ? 1 : -1) : 0;
     const big = a.kind === 'enemy' && enemySize(a.def).wide >= 28;   // the largest enemies cast a larger shadow
     things.push({ depth: a.x + a.y + .5, x: sx + jolt, y: sy, shadow: true, big, flip: a.facing > 0, actor: a,

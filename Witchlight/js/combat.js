@@ -253,9 +253,14 @@ function hurt(world, target, amount){
     world.windUsed = true; target.hp = 1; say(world, 'SECOND WIND! YOU SHOULD BE DEAD. YOU ARE NOT.', 'm2'); floater(world, target, 'SECOND WIND', 'm3'); }
   hurtSound(target, target.hp <= 0);              // sound.js
   if (target.hp > 0) return;
-  target.alive = false;
+  target.alive = false; target.deadFor = 0;        // deaths.js: it falls, and leaves a body
   if (target.kind === 'enemy'){
     world.fightXp += target.xp; world.fightKills++;
+    const hero = world.hero;
+    if ((world.turn === hero || !world.turn) && hero.alive){          // legend perks (data.js): a kill on your own turn, by blade, shot or spell
+      if (hasPerk(hero, 'reaper')){ hero.ap = Math.min(hero.maxAp, hero.ap + 1); say(world, 'REAPER: 1 ACTION POINT BACK.', 'm2'); }
+      if (hasPerk(hero, 'redHarvest') && hero.hp < hero.maxHp){ hero.hp = Math.min(hero.maxHp, hero.hp + 10); floater(world, hero, '+10', 'm3'); }
+    }
     if (target.def.hound && !target.def.noHide && d100() <= HIDE_CHANCE + world.hero.skills.survival / 2) world.fightHides++;      // skinned after the fight
     questEvent('kill', target);                  // quests.js
     if (target.def.trophy){ takeItem(world.hero, makeStack(target.def.trophy, 1)); say(world, 'YOU CUT A ' + STACKS[target.def.trophy].name.split(' ').pop() + ' FROM THE CARCASS.', 'b3'); }
@@ -294,7 +299,7 @@ function attackOptions(world, target){
   if (!why && hero.ap < cost) why = 'NOT ENOUGH AP';
   const cover = !melee && hasCover(world, hero, target);
   const steady = hasPerk(hero, 'steadyAim') && (d.skill === 'guns' || d.skill === 'relic');
-  const chance = hitChance({ skill:hero.skills[d.skill], acc:weaponAcc(w) + (steady ? 5 : 0) + (world.ambush ? AMBUSH_HIT : 0), evasion:evasionOf(target), dist, range:d.range,
+  const chance = hitChance({ skill:hero.skills[d.skill], acc:weaponAcc(w) + (steady ? 5 : 0) + (hasPerk(hero, 'masterAtArms') ? 10 : 0) + (world.ambush ? AMBUSH_HIT : 0), evasion:evasionOf(target), dist, range:d.range,
     cover, strShort:(d.str || 0) - hero.stats.STR, aimed:world.aim });
   return { weapon:w, cost, why, chance:chance || 0, cover, melee, steady };
 }

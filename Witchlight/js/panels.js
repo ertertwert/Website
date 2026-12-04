@@ -169,7 +169,9 @@ const Overlays = {
   /* Choosing a perk at every third level. */
   perk(){
     const ch = world.hero;
-    const list = perksOffered(ch), step = list.length > 12 ? 8 : 11;       // rules.js: master perks join the list at level 15, and the rows close up to fit
+    let list = perksOffered(ch);                                           // rules.js: master perks join the list at level 15, legend perks at 30 in a new game plus
+    if (list.length > 18) list = list.filter(p => !hasPerk(ch, p.id));      // too many to fit: leave out the ones you already have (they are on your sheet)
+    const step = list.length > 12 ? 8 : 11, legend = Game.plus && ch.level >= LEGEND_LEVEL;          // the rows close up to fit
     dim(); frame(52, 4, 280, 208, 'u1');
     text('CHOOSE A PERK', 60, 10, 'b3'); textRight('LEVEL ' + ch.level, 324, 10, 'c3');
     let shown = LevelUp.perk;
@@ -177,11 +179,11 @@ const Overlays = {
       const y = 22 + n*step, owned = hasPerk(ch, p.id), ok = !owned && meetsPerk(ch, p), picked = LevelUp.perk === p, hover = pointerIn(56, y - 2, 272, step);
       if (picked || hover) rect(56, y - 2, 272, step, picked ? 'u3' : 'u2');
       if (picked) rect(56, y - 2, 2, step, 'm2');
-      text(p.name + (p.level ? ' *' : ''), 62, y + (step > 8 ? 1 : 0), owned ? 'u3' : ok ? (picked ? 'm3' : p.level ? 'm2' : 'b3') : 'c3');
+      text(p.name + (p.plus ? ' **' : p.level ? ' *' : ''), 62, y + (step > 8 ? 1 : 0), owned ? 'u3' : ok ? (picked ? 'm3' : p.level ? 'm2' : 'b3') : 'c3');
       textRight(owned ? 'ALREADY YOURS' : perkNeedText(p), 322, y + (step > 8 ? 1 : 0), owned ? 'u3' : ok ? 'c4' : 'h3');
       if (hover){ shown = p; if (ok){ Input.cursor = 'pointer'; if (Input.click) LevelUp.perk = p; } }
     });
-    wrap(shown ? shown.name + ': ' + shown.about : ch.level >= MASTER_LEVEL ? 'PICK ONE PERK. THOSE MARKED * ARE MASTER PERKS. RED REQUIREMENTS ARE NOT MET YET.' : 'PICK ONE PERK. RED REQUIREMENTS ARE NOT MET YET.', 66).slice(0, 2).forEach((l, n) => text(l, 60, 172 + n*7, shown ? 'w' : 'c3'));
+    wrap(shown ? shown.name + ': ' + shown.about : legend ? 'PICK ONE PERK. * MASTER PERKS, ** LEGEND PERKS. RED REQUIREMENTS ARE NOT MET YET.' : ch.level >= MASTER_LEVEL ? 'PICK ONE PERK. THOSE MARKED * ARE MASTER PERKS. RED REQUIREMENTS ARE NOT MET YET.' : 'PICK ONE PERK. RED REQUIREMENTS ARE NOT MET YET.', 66).slice(0, 2).forEach((l, n) => text(l, 60, 172 + n*7, shown ? 'w' : 'c3'));
     if (uiButton(60, 193, 60, 'TAKE PERK', { disabled: !LevelUp.perk, hot: !!LevelUp.perk })){
       takePerk(ch, LevelUp.perk); say(world, 'NEW PERK: ' + LevelUp.perk.name + '.', 'm2');
       LevelUp.perk = null; if (!ch.perksToPick) App.overlay = null;

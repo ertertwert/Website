@@ -124,7 +124,8 @@ function perkMods(ch){
   return sum;
 }
 /* Master perks (level:15 in PERKS) stay out of the list until the hero is that level. One you already own always shows. */
-const perksOffered = ch => PERKS.filter(p => !p.level || ch.level >= p.level || hasPerk(ch, p.id));
+/* Legend perks (plus:true) are the same again at level 30, and only in a new game plus. */
+const perksOffered = ch => PERKS.filter(p => hasPerk(ch, p.id) || ((!p.level || ch.level >= p.level) && (!p.plus || Game.plus)));
 /* ---------- learning spells ----------
    A spell is learned at a level up, if by then you have both the level and the skill it asks for.
    (So you raise the skill first, and the spell comes with your next level.) At the level cap there
@@ -166,7 +167,7 @@ function meetsPerk(ch, perk){
   return perk.need.skills.some(id => ch.skills[id] >= perk.need.value);
 }
 function takePerk(ch, perk){
-  if (!ch.perksToPick || hasPerk(ch, perk.id) || !meetsPerk(ch, perk) || (perk.level || 0) > ch.level) return false;
+  if (!ch.perksToPick || hasPerk(ch, perk.id) || !meetsPerk(ch, perk) || (perk.level || 0) > ch.level || (perk.plus && !Game.plus)) return false;
   ch.perks.push(perk.id); ch.perksToPick--;
   if (perk.hp){ ch.baseMaxHp += perk.hp; ch.maxHp += perk.hp; ch.hp += perk.hp; }
   refreshCharacter(ch);
@@ -184,6 +185,7 @@ function addBlight(ch, amount){
 const LEVEL_CAP = 20;             // (guess) in a first game. New game plus raises it: always ask levelCap()
 const SHORE_LEVELS = 10;          // reaching the second map, the Grey Shore, raises the cap to 30 (shore.js)
 const levelCap = () => LEVEL_CAP + PLUS.levels * (Game.plus || 0) + (Game.flags.shore || Game.plus ? SHORE_LEVELS : 0);      // a new game plus hero has already been to the shore
+const LEGEND_LEVEL = 30;          // (guess) the level at which legend perks appear, in a new game plus only. Keep the same as level: in PERKS (data.js)
 const MASTER_LEVEL = 15;          // (guess) the level at which master perks appear. Keep the same as level: in PERKS (data.js)
 /* Add XP and apply any levels it earns. Each level gives health (2 + END / 2)
    and skill points (5 + INT) to spend. Returns how many levels were gained.

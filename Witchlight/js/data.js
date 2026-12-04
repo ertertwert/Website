@@ -226,7 +226,17 @@ const PERKS = [
   {id:'deadeye',       name:'DEADEYE',         level:15, need:{skills:['guns','relic','throwing'], value:90}, about:'+10% CRITICAL CHANCE WITH GUNS, RELIC WEAPONS AND THROWN WEAPONS.'},
   {id:'executioner',   name:'EXECUTIONER',     level:15, need:{skills:['melee'], value:90},       about:'KILLING AN ENEMY WITH A MELEE BLOW GIVES YOU 2 ACTION POINTS BACK.'},
   {id:'ghostStep',     name:'GHOST STEP',      level:15, need:{stat:'AGI', value:7},              mods:{evasion:8, luckyDodge:5}, about:'+8 EVASION AND +5% LUCKY DODGE.'},
-  {id:'deepFlame',     name:'DEEP FLAME',      level:15, need:{skills:['kindling','mending','whisper'], value:90}, mods:{maxFocus:10}, about:'EVERY SPELL COSTS 2 LESS FOCUS, AND +10 MAX FOCUS.'}
+  {id:'deepFlame',     name:'DEEP FLAME',      level:15, need:{skills:['kindling','mending','whisper'], value:90}, mods:{maxFocus:10}, about:'EVERY SPELL COSTS 2 LESS FOCUS, AND +10 MAX FOCUS.'},
+  /* Legend perks. plus: only in a new game plus, where the level cap is 40. They join the list at level 30
+     (LEGEND_LEVEL in rules.js), for the perks earned at levels 33, 36, 39 and 40. All (guess). */
+  {id:'ironSaint',     name:'IRON SAINT',      level:30, plus:true, need:{stat:'END', value:8},   hp:50, mods:{physical:3, burn:3}, about:'+50 MAX HEALTH, +3 PHYSICAL AND +3 BURN ARMOUR.'},
+  {id:'stormStep',     name:'STORM STEP',      level:30, plus:true, need:{stat:'AGI', value:8},   mods:{ap:2}, about:'+2 ACTION POINTS EVERY TURN.'},
+  {id:'fatesHand',     name:"FATE'S HAND",     level:30, plus:true, need:{stat:'LCK', value:8},   mods:{crit:10, luckyDodge:10}, about:'+10% CRITICAL CHANCE AND +10% LUCKY DODGE.'},
+  {id:'wellspring',    name:'WELLSPRING',      level:30, plus:true, need:{stat:'INT', value:8},   mods:{maxFocus:30, focusRegen:3}, about:'+30 MAX FOCUS AND +3 FOCUS RECOVERY.'},
+  {id:'masterAtArms',  name:'MASTER AT ARMS',  level:30, plus:true, need:{skills:['melee','guns','relic','throwing'], value:150}, mods:{meleeBonus:3}, about:'+10 TO HIT WITH EVERY WEAPON, AND +3 MELEE DAMAGE.'},
+  {id:'reaper',        name:'REAPER',          level:30, plus:true, need:null,                    about:'EVERY ENEMY YOU KILL ON YOUR OWN TURN GIVES YOU 1 ACTION POINT BACK.'},
+  {id:'redHarvest',    name:'RED HARVEST',     level:30, plus:true, need:{stat:'STR', value:7},   about:'EVERY ENEMY YOU KILL ON YOUR OWN TURN HEALS YOU 10.'},
+  {id:'roadEternal',   name:'ROAD ETERNAL',    level:30, plus:true, need:{skills:['survival'], value:120}, mods:{carry:30, blightRes:40, evasion:5}, about:'+30 KG CARRY WEIGHT, +40% BLIGHT RESISTANCE AND +5 EVASION.'}
 ];
 const PERK_BY_ID = Object.fromEntries(PERKS.map(p => [p.id, p]));
 
