@@ -82,7 +82,7 @@ function unpackGame(g, slot){
            // before any enemy is rebuilt: hard mode changes them. Older saves have neither.
   Object.assign(Game, { hero, clock:g.clock, pos:g.pos, areas:{}, known:g.known, shops:g.shops, quests:g.quests, learned:g.learned,
     party:[], flags:g.flags, kills:g.kills, encounters:g.encounters, slot });
-  Game.party = g.party.map(p => { const a = newAlly(p.id); scaleAlly(a, hero.level); a.hp = Math.min(a.maxHp, p.hp); return a; });
+  Game.party = g.party.map(p => { const a = newAlly(p.id); scaleAlly(a, hero.level); a.hp = Math.max(1, Math.min(a.maxHp, p.hp)); return a; });
   refreshCharacter(hero);
   world = null;
   for (const id in g.areas) if (AREAS[id]) Game.areas[id] = unpackWorld(g.areas[id], AREAS[id]);

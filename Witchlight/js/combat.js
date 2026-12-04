@@ -157,6 +157,7 @@ async function startCombat(world, everyone, ambushed){
   const alert = world.enemies.filter(e => e.alive && (everyone || e === ambushed || notices(world, e)));
   const pack = world.enemies.filter(e => e.alive && alert.some(a => tileDist(a, e) <= PACK_RANGE));
   settleAllies(world);
+  for (const a of world.allies) a.used = {};          // once-a-fight tricks (hound.js)
   const fighters = [world.hero, ...world.allies.filter(a => a.alive), ...pack];
   world.fightXp = 0; world.fightKills = 0; world.fightHides = 0;
   for (const a of fighters){
@@ -257,6 +258,7 @@ function hurt(world, target, amount){
   if (target.kind === 'enemy'){
     world.fightXp += target.xp; world.fightKills++;
     leaveCorpse(world, target);                  // deaths.js: what it carried stays with the body
+    if (world.turn && world.turn.kind === 'ally' && world.turn.def.special) sootKilled();          // hound.js: he keeps count
     const hero = world.hero;
     if ((world.turn === hero || !world.turn) && hero.alive){          // legend perks (data.js): a kill on your own turn, by blade, shot or spell
       if (hasPerk(hero, 'reaper')){ hero.ap = Math.min(hero.maxAp, hero.ap + 1); say(world, 'REAPER: 1 ACTION POINT BACK.', 'm2'); }
@@ -266,6 +268,7 @@ function hurt(world, target, amount){
     questEvent('kill', target);                  // quests.js
     if (target.def.trophy){ takeItem(world.hero, makeStack(target.def.trophy, 1)); say(world, 'YOU CUT A ' + STACKS[target.def.trophy].name.split(' ').pop() + ' FROM THE CARCASS.', 'b3'); }
   }
+  if (target.kind === 'ally' && target.def.special){ say(world, target.name + ' GOES DOWN. HE WILL NOT GET UP UNTIL THE FIGHT IS OVER.', 'h3'); return; }          // hound.js
   if (target.kind === 'ally'){ Game.party.splice(Game.party.indexOf(target), 1); say(world, target.name + ' FALLS AND DOES NOT RISE.', 'h3'); return; }
   say(world, target.kind === 'hero' ? 'YOU FALL. THE ROAD KEEPS WHAT IT TAKES.' : 'THE ' + target.name + ' ' + (target.def.dies || 'CRUMBLES TO CINDERS.'), target.kind === 'hero' ? 'h3' : 'b3');
 }

@@ -27,12 +27,12 @@ const COMPANIONS = {
 };
 
 /* ---------- joining and leaving ---------- */
-const partyLimit = ch => Math.floor(ch.stats.CHA / 3);          // rules doc: Charisma / 3 companions
+const partyLimit = ch => Math.floor(ch.stats.CHA / 3);          // rules doc: Charisma / 3 companions. A special one (Soot, hound.js) does not count
 const livingParty = () => Game.party.filter(a => a.alive);
 /* Why this person cannot join right now, or null. */
 function recruitBlocker(ch){
   if (partyLimit(ch) < 1) return 'NEEDS CHARISMA 3';
-  if (livingParty().length >= partyLimit(ch)) return 'PARTY FULL (CHARISMA ' + ch.stats.CHA + ')';
+  if (livingParty().filter(a => !a.def.special).length >= partyLimit(ch)) return 'PARTY FULL (CHARISMA ' + ch.stats.CHA + ')';
   return null;
 }
 function newAlly(id){
@@ -40,15 +40,16 @@ function newAlly(id){
   return { kind:'ally', id, def, name:def.name, hp:def.hp, maxHp:def.hp, ap:0, maxAp:def.ap, evasion:def.evasion, guard:0,
     armour:def.armour, ward:def.ward, luckyDodge:def.LCK, conditions:{}, alive:true, shake:0, walkFrame:0, moveId:0, moving:false,
     i:0, j:0, x:0, y:0, facing:1,
-    person:{ name:def.name, role:def.role, look:def.look, lines:COMPANION_LINES } };
+    person:{ name:def.name, role:def.role, look:def.look, lines:def.lines || COMPANION_LINES, beast:def.beast, picture:def.picture } };
 }
 /* Companions grow with you: call whenever the party enters a place. */
 function scaleAlly(a, heroLevel){
-  const max = a.def.hp + a.def.hpPerLevel * (heroLevel - 1);
+  const max = a.def.hp + a.def.hpPerLevel * (heroLevel - 1) + (a.def.extraHp ? a.def.extraHp() : 0);
   a.hp += max - a.maxHp; a.maxHp = max;
   a.skill = a.def.attack.skill + 2 * (heroLevel - 1);
   a.evasion = a.def.evasion + (heroLevel - 1);
   a.damageBonus = Math.floor((heroLevel - 1) / 2);
+  if (a.def.grow) a.def.grow(a);          // hound.js: Soot's tricks change his numbers
 }
 /* The townsperson becomes a companion and steps out of the town's list of people. */
 function recruit(w, npc){
@@ -76,6 +77,7 @@ function refreshActors(w){
 /* Stand the party on free tiles next to the hero when you arrive somewhere. */
 function placeAllies(w){
   w.allies = []; w.actors = [w.hero, ...w.enemies, ...w.npcs];
+  sootGetsUp();                      // hound.js: if he went down in the last fight, he is back on his feet
   for (const a of livingParty()){
     scaleAlly(a, w.hero.level);
     const path = findPath(w, w.hero, (i, j) => !objectAt(w, i, j) && !actorAt(w, i, j));       // nearest open tile
@@ -122,9 +124,10 @@ function settleAllies(w){
 const nearestOf = (from, list) => list.reduce((best, t) => !best || tileDist(from, t) < tileDist(from, best) ? t : best, null);
 /* Attack the nearest enemy if it is in reach, otherwise move towards a spot where it is. */
 async function allyTurn(w, a){
-  const atk = a.def.attack, ranged = atk.range > 1;
+  const atk = a.attack || a.def.attack, ranged = atk.range > 1;
   await wait(200);
-  for (let safety = 0; safety < 30 && a.ap > 0 && w.mode === 'combat'; safety++){
+  if (a.def.turn) await a.def.turn(w, a);          // hound.js: Soot howls or barks before he runs in
+  for (let safety = 0; safety < 30 && a.ap > 0 && a.alive && w.mode === 'combat'; safety++){
     const target = nearestOf(a, w.order.filter(e => e.kind === 'enemy' && e.alive));
     if (!target) break;
     const inReach = (from) => ranged ? tileDist(from, target) <= atk.range && hasLineOfSight(w, from, target) : tileDist(from, target) <= 1;
@@ -136,7 +139,7 @@ async function allyTurn(w, a){
       face(a, target);
       playSound(attackSound(atk));
       await animateBlow(w, a, target, !ranged, atk.type === 'burn' ? 'm3' : 'w');
-      reportBlow(w, a, target, r, 'THE ' + atk.name);
+      reportBlow(w, a, target, r, atk.verb || 'THE ' + atk.name);
       checkEnd(w);
       await wait(180);
     } else {

@@ -115,7 +115,7 @@ function titleTravellers(t){
   const G = TITLE_GROUND, step = [0, 1, 0, 2][(t * 6 | 0) % 4];
   const hound = t % 31;                                                                        // a hound lopes past on the far verge
   if (hound < 6) stamp(enemySprite(ENEMIES.ashHound, [0, 1, 0, 2][(t * 9 | 0) % 4]), 420 - hound * 95, G + 6);
-  stamp(shadowSprite(), 138, G + 20); stamp(dogSprite({ state:'walk', k:(t * 3) % 1, coat:DOG_COATS[3] }), 136, G + 19, true);          // critters.js
+  stamp(shadowSprite(), 136, G + 20); stamp(sootSprite('soot', (t * 5 | 0) % 3), 134, G + 19, true);          // hound.js: Soot, the lamp-hound
   stamp(shadowSprite(), 173, G + 19); stamp(heroSprite({ armour:'coat', head:'hood', weapon:'none', skin:0, hair:0 }, step), 170, G + 18, true);
   const weed = t % 17;                                                                         // the wind is going their way
   if (weed < 9) stamp(weedSprite({ age:weed * 1000 }), -10 + weed * 52, G + 23 - Math.round(Math.abs(Math.sin(weed * 5)) * 5));

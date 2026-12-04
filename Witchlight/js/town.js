@@ -487,7 +487,7 @@ const IDLE_MIN = 2500, IDLE_MAX = 7000;          // milliseconds between one sma
 function idleTownsfolk(w, dt){
   if (w.mode !== 'explore' || w.busy || App.overlay) return;
   for (const n of w.npcs){
-    if (n.moving) continue;
+    if (n.moving || n.person.rooted) continue;          // rooted: cannot move (the dog in the trap, hound.js)
     if (tileDist(n, w.hero) <= 2){ face(n, w.hero); n.idle = 1500; continue; }
     n.idle = (n.idle ?? IDLE_MIN + Math.random() * (IDLE_MAX - IDLE_MIN)) - dt;
     if (n.idle > 0) continue;
@@ -535,12 +535,15 @@ function pickTalkOption(w, o){
   } else if (o.run){ Talk.reply = o.run(w); if (o.then) Talk.line = o.then; }
 }
 Overlays.talk = function(){
-  const w = world, ch = w.hero, person = Talk.npc.person, x = 22, y = 56, width = 340;
+  const w = world, ch = w.hero, person = Talk.npc.person, x = 22, width = 340;
   const lines = wrap(talkText(w), 71), options = talkOptions();     // talkText is in gossip.js: a reply, the news, or their usual line
   const h = 30 + lines.length * 7 + options.length * 11, fresh = Talk.fresh;
+  const y = Math.max(2, Math.min(56, 214 - h));          // a long list of options slides the panel up so the last one stays on screen
   Talk.fresh = false;
   frame(x, y, width, h, 'u1');
-  rect(x + 6, y + 6, 20, 26, 'u2'); stamp(heroSprite({ ...person.look, weapon:'none' }), x + 16, y + 31);
+  rect(x + 6, y + 6, 20, 26, 'u2');
+  if (person.picture){ c.save(); c.beginPath(); c.rect(x + 6, y + 6, 20, 26); c.clip(); stamp(person.picture(), x + 20, y + 29); c.restore(); }          // a beast (hound.js): its head and chest fill the frame
+  else stamp(heroSprite({ ...person.look, weapon:'none' }), x + 16, y + 31);
   text(person.name, x + 32, y + 7, 'b3'); text(person.role, x + 36 + textWidth(person.name), y + 7, 'c3');
   textRight('COIN ' + coinOf(ch), x + width - 8, y + 7, 'b3');
   lines.forEach((l, n) => text(l, x + 32, y + 17 + n * 7, 'w'));

@@ -73,6 +73,7 @@ function deathOf(a){
 }
 
 function drawCorpse(a, x, y){
+  if (isBeast(a)){ stamp(beastSprite(a), x, y, a.facing > 0); return; }          // hound.js: Soot is only down, not dead
   const t = a.deadFor ?? 1e9, def = a.def || {}, how = deathOf(a), oily = !!def.machine;
   const s = a.kind === 'enemy' ? enemySprite(def, 0, a.back) : heroSprite(a.kind === 'hero' ? lookOf(a) : a.kind === 'ally' ? a.def.look : a.person.look, 0, a.back);
   const wide = s.cv.width, high = s.cv.height, seed = a.i * 31 + a.j * 7, side = a.facing > 0 ? -1 : 1;          // side: which way is backwards on screen

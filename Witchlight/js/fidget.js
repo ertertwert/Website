@@ -29,6 +29,7 @@ function tickFidgets(w, dt){
     if (a.kind === 'enemy' || !a.alive) continue;
     const moved = a.x !== a.stoodX || a.y !== a.stoodY || a.moving;
     a.stoodX = a.x; a.stoodY = a.y;
+    if (isBeast(a)){ a.still = !calm || moved ? 0 : (a.still || 0) + dt; continue; }          // hound.js: a dog just sits down
     if (!calm || moved || (a.kind === 'npc' && tileDist(a, w.hero) <= 2)){ a.fidget = null; a.still = 0; continue; }       // a townsperson you walk up to stops and looks at you
     if (a.fidget){
       const f = a.fidget, was = f.t; f.t += dt;
@@ -55,6 +56,7 @@ function fidgetSounds(f, was){
 
 /* The picture for the hero, a companion or a townsperson, fidget and all. */
 function personSprite(a){
+  if (isBeast(a)) return beastSprite(a);          // hound.js
   const f = a.fidget, look = fidgetLook(a);
   let frame = a.kind === 'npc' ? 0 : a.walkFrame || 0, shown = look;
   let arm = '';                                                                                    // the forearm that drawFidget() will draw moving

@@ -44,7 +44,7 @@ function afterFight(w){
 
 /* ---------- 2. the pictures at the top of each page ---------- */
 const personPicture = id => () => heroSprite({ ...PEOPLE[id].look, weapon:'none' });
-const friendPicture = id => () => heroSprite(COMPANIONS[id].look);
+const friendPicture = id => () => COMPANIONS[id].picture ? COMPANIONS[id].picture() : heroSprite(COMPANIONS[id].look);
 const foePicture = id => () => enemySprite(ENEMIES[id]);
 const heroPicture = () => heroSprite(lookOf(Game.hero));
 

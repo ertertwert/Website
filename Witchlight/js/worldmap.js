@@ -251,7 +251,7 @@ function encounterChance(ch, danger){
   return danger * (isNight(Game.clock) ? 1.5 : 1) * (1 - Math.min(ch.skills.survival, 150) / 200) * (hasPerk(ch, 'wayfarer') ? .5 : 1) * (1 - weatherNow().hide / 100);
 }
 const encounterFortune = ch => 10 + ch.stats.LCK * 4;        // % of encounters that go your way (rules doc)
-const spotChance = ch => clamp(30 + ch.stats.PER * 6 + Math.floor(ch.skills.survival / 5) + weatherNow().spot, 5, 95);  // % to see trouble first: sharp eyes, and Survival to read the tracks (guess)
+const spotChance = ch => clamp(30 + ch.stats.PER * 6 + Math.floor(ch.skills.survival / 5) + weatherNow().spot + (sootAlly() && sootHas('nose') ? NOSE_SPOT : 0), 5, 95);  // % to see trouble first: sharp eyes, and Survival to read the tracks (guess)
 /* Ways out of an ambush other than fighting. n is how many of them there are. All (guess). */
 const REAVER_TOLL = 30, TALK_XP = 25;                          // coin per reaver to be let past; XP per reaver talked down
 const talkChance = (ch, n) => clamp(ch.skills.speech + ch.stats.CHA * 3 - 25 - n * 10, 5, 95);
