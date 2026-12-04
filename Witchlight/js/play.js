@@ -84,7 +84,7 @@ function useConsole(w, box){
   let xp = CONSOLE_XP, stopped = 0, hurtBoss = null;
   for (const e of w.enemies) if (e.alive && e.def.machine){
     if (e.def.boss){ e.hp = Math.ceil(e.hp / 2); hurtBoss = e; }
-    else { e.alive = false; e.deadFor = 0; e.hp = 0; stopped++; xp += e.xp >> 1; questEvent('kill', e); }
+    else { e.alive = false; e.deadFor = 0; e.hp = 0; leaveCorpse(w, e); stopped++; xp += e.xp >> 1; questEvent('kill', e); }
   }
   Game.flags['console_' + w.area.id] = true;         // quests can ask whether a place's console has been woken
   const up = grantXp(ch, xp);

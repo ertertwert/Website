@@ -256,6 +256,7 @@ function hurt(world, target, amount){
   target.alive = false; target.deadFor = 0;        // deaths.js: it falls, and leaves a body
   if (target.kind === 'enemy'){
     world.fightXp += target.xp; world.fightKills++;
+    leaveCorpse(world, target);                  // deaths.js: what it carried stays with the body
     const hero = world.hero;
     if ((world.turn === hero || !world.turn) && hero.alive){          // legend perks (data.js): a kill on your own turn, by blade, shot or spell
       if (hasPerk(hero, 'reaper')){ hero.ap = Math.min(hero.maxAp, hero.ap + 1); say(world, 'REAPER: 1 ACTION POINT BACK.', 'm2'); }

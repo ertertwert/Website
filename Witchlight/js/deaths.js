@@ -5,7 +5,8 @@
    were never quite solid (ENEMY_DEATH: 'fade') come apart into the air and leave a little ash.
 
    The body is the creature's own picture, turned on its side and squashed to lie on the ground, so a new
-   enemy needs nothing added here. Bodies last until you leave the place. Only for show.
+   enemy needs nothing added here. Bodies last until you leave the place, and can be searched (see the
+   end of this file).
 
    An actor that dies gets deadFor = 0 (combat.js: hurt), and play.js counts it up in milliseconds. A body
    with no deadFor (from an old save) is drawn already lying still. */
@@ -59,4 +60,47 @@ function deadPicture(s, how){
   ctx.fillStyle = P[how === 'wreck' ? 'k' : bloodColours()[0]];
   for (let n = 0; n < cv.width * cv.height / 45; n++) ctx.fillRect(Math.floor(hash(n, 1, cv.width) * cv.width), Math.floor(hash(n, 2, cv.height) * cv.height), 2, 1);
   return s.dead = cv;
+}
+
+/* ---------- searching the bodies ----------
+   Every enemy that dies leaves what it was carrying where it fell: click the body, like any crate. Most
+   carry little or nothing (a few coins, some rounds, a rag), beasts almost never anything, machines scrap
+   and the odd charge cell. Bosses carry real loot. Luck helps a little. All (guess).
+
+   Each line: [chance %, item, least, most]. The chance gets +2 for every point of Luck. */
+const CORPSE_LOOT = {
+  person:  [[75, 'coin', 4, 18], [45, 'rounds', 2, 6], [25, 'bandage', 1, 1], [25, 'rags', 1, 2], [15, 'scrap', 1, 1], [6, 'salve', 1, 1], [4, 'lockpicks', 1, 1]],
+  beast:   [[10, 'coin', 1, 6], [8, 'ashbloom', 1, 1]],                       // something it swallowed. Hides are skinned after the fight (combat.js)
+  machine: [[65, 'scrap', 1, 3], [30, 'cells', 1, 1], [15, 'rounds', 2, 5]],
+  ghost:   [[35, 'coin', 3, 12], [12, 'tea', 1, 1]],                          // grave goods
+  boss:    [[100, 'coin', 80, 200], [100, 'rounds', 10, 20], [70, 'cells', 1, 3], [100, 'salve', 1, 3], [50, 'tonic', 1, 2]]
+};
+const BOSS_RARE = 60, BOSS_BOOK = 30;          // % that a boss also carries one rare piece of gear, and one skill book
+
+function corpseKind(def){
+  const art = ENEMY_ART[def.art];
+  if (def.boss) return 'boss';
+  if (def.machine) return 'machine';
+  if (ENEMY_DEATH[def.art]) return 'ghost';
+  return art.rows[0].length < art.rows.length * 1.2 ? 'person' : 'beast';          // upright, or long and low: the same test the fall uses
+}
+function corpseLoot(def){
+  const kind = corpseKind(def), luck = Game.hero.stats.LCK * 2, rich = (onShore() ? 2 : 1) * (kind === 'boss' ? 1 + (Game.plus || 0) : 1), out = [];
+  for (const [chance, key, least, most] of CORPSE_LOOT[kind]) if (d100() <= chance + luck) out.push(makeStack(key, roll(least, most) * (key === 'coin' ? rich : 1)));
+  if (kind === 'boss' && d100() <= BOSS_RARE + luck) out.push(rareGears(1)[0]);          // roadside.js
+  if (kind === 'boss' && d100() <= BOSS_BOOK + luck) out.push(randomBook());             // relics.js
+  return thinPurse(out);                                                                 // rules.js: hard mode thins the coin
+}
+/* Called when an enemy dies (combat.js: hurt, and the consoles in play.js). Puts its loot on its tile as a
+   container marked corpse:true. Two that fall on one tile, or one that falls on a bundle, share it. */
+function leaveCorpse(world, enemy){
+  const items = corpseLoot(enemy.def);
+  if (!items.length) return;
+  const kind = corpseKind(enemy.def), name = kind === 'machine' ? 'WRECKED ' + enemy.name : kind === 'ghost' ? 'ASHES OF THE ' + enemy.name : 'DEAD ' + enemy.name;
+  const there = containerAt(world, enemy.i, enemy.j);
+  if (there && (there.corpse || there.dropped)){
+    for (const item of items){ const same = item.kind === 'stack' && there.items.find(o => o.kind === 'stack' && o.key === item.key); if (same) same.n += item.n; else there.items.push(item); }          // coins join coins
+    return;
+  }
+  if (!there) world.containers.push({ i:enemy.i, j:enemy.j, code:'x', name, items, corpse:true });
 }

@@ -198,7 +198,7 @@ function restockArea(old){
     return made;
   });
   /* the containers stay as you left them (anything you dropped is still there); empty ones get something new */
-  w.containers = old.containers;
+  w.containers = old.containers.filter(box => !box.corpse);          // deaths.js: the old bodies are gone, and what was on them
   for (const box of w.containers){
     if (box.dropped) w.statics.push({ i:box.i, j:box.j, type:OBJECT_TYPES.p, code:'p' });
     else if (!box.items.length && box.code !== 'd') box.items = thinPurse(randomLoot());
