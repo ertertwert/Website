@@ -43,6 +43,7 @@ companions, saved games and two three-floor dungeons.
 | `js/relics.js` | One-off finds: a named item hidden in each optional place (`RELIC_SPOTS`), skill books, and seven stat-testing shrines (`SHRINES`) |
 | `js/arena.js` | THE PIT in Cinderford: six staged bouts for coin (`PIT_BOUTS`), the champion title, and daily exhibition fights |
 | `js/weather.js` | Weather on the world map (`WEATHER`): ash storms, sea fog, squalls and clear air change travel time, sight and encounters |
+| `js/fidget.js` | Bored people: what the hero, companions and townsfolk do when left standing (`FIDGETS`): toss a weapon, eat an apple, tap a foot, whistle, doze |
 | `js/shorefolk.js` | The second act's story, THE SISTER LAMP: eight people, six quests, the Wreckers' Cove, and the choice and ending pages |
 | `js/home.js` | Your own homes (the house in Lastlight, the room in the Undercroft): the free bed, and the strongbox both of them share |
 | `js/save.js` | Saved games: turning the game into text and back, the six slots, quick save, the save panel |

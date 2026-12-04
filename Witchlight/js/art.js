@@ -268,8 +268,9 @@ function liftLeg(x, w, y0, y1){
 }
 /* look: {armour, head, weapon, skin, hair}. frame: 0 standing, 1 and 2 are the
    two halves of a step. back: seen from behind. Each look, frame and side is baked once. */
-function heroSprite(look, frame = 0, back = false){
-  const key = 'hero|' + [look.armour, look.head, look.weapon, look.skin, look.hair, frame, look.tone || '', back ? 'back' : ''].join(',');
+/* arm: 'free' or 'weapon' leaves that forearm off the picture, so fidget.js can draw it moving. */
+function heroSprite(look, frame = 0, back = false, arm = ''){
+  const key = 'hero|' + [look.armour, look.head, look.weapon, look.skin, look.hair, frame, look.tone || '', back ? 'back' : '', arm].join(',');
   return bake(key, 22, 30, 11, 27, 0, 0, () => {
     const skin = look.tone || SKIN_TONES[look.skin], hair = HAIR_COLOURS[look.hair];       // tone: for wights and machines
     sprite(HERO_BODY, {k:'k',H:hair[0],h:hair[1],s:skin[0],S:skin[1],e:'k',T:'c3',t:'c2',b:'b1',L:'l2',l:'l1',B:'u3'}, -11, -27);
@@ -279,6 +280,8 @@ function heroSprite(look, frame = 0, back = false){
       if (layer) sprite(layer.rows, back && layer.back ? { ...layer.map, ...layer.back } : layer.map, -11, -27 + layer.y);
     if (frame === 1) liftLeg(6, 5, 24, 28);
     if (frame === 2) liftLeg(12, 5, 24, 28);
+    /* the forearm and hand are 3 pixels wide and 4 tall, just below the elbow: rub them out and close the sleeve */
+    if (arm){ const x = arm === 'free' ? 4 : -6; c.clearRect(x, -12, 3, 4); px(arm === 'free' ? 4 : -5, -12, 'k'); px(arm === 'free' ? 5 : -4, -12, 'k'); }
   });
 }
 function lookOf(ch){

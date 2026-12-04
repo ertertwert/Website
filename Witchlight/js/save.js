@@ -162,8 +162,10 @@ const Saves = { labels:[], sure:null };            // sure: the button waiting f
 function openSaves(){ Saves.labels = slotLabels(); Saves.sure = null; App.overlay = 'saves'; }
 Overlays.saves = function(){
   const why = saveBlocker(), playing = App.screen === 'play' || App.screen === 'worldmap';
-  dim(); frame(52, 8, 280, 200, 'u1');
-  text('SAVED GAMES', 60, 14, 'b3'); textRight('CTRL+S QUICK SAVES', 324, 14, 'c3');
+  dim(); frame(8, 8, 368, 200, 'u1');
+  text('SAVED GAMES', 16, 14, 'b3'); textRight('CTRL+S QUICK SAVES', 368, 14, 'c3');
+  /* a line too long for the room left of the buttons is cut short and ends in two dots */
+  const fit = (s, wide) => { if (textWidth(s) <= wide) return s; while (s.length && textWidth(s + '..') > wide) s = s.slice(0, -1); return s.trimEnd() + '..'; };
   /* a risky button asks to be clicked twice */
   const twice = (id, x, y, w, label, opts) => {
     const armed = Saves.sure === id;
@@ -173,22 +175,22 @@ Overlays.saves = function(){
   };
   for (let slot = 1; slot <= SAVE_SLOTS; slot++){
     const y = 26 + (slot - 1) * 26, label = Saves.labels[slot - 1], current = playing && Game.slot === slot;
-    rect(58, y, 268, 24, current ? 'u3' : 'u2');
-    text(String(slot), 63, y + 9, current ? 'm2' : 'c3', 1);
+    rect(14, y, 356, 24, current ? 'u3' : 'u2');
+    text(String(slot), 19, y + 9, current ? 'm2' : 'c3', 1);
     if (label){
-      text(label.name + ' - LEVEL ' + label.level + ' ' + label.origin, 74, y + 4, current ? 'm3' : 'w');
-      text('DAY ' + label.day + ' ' + label.time + ' - ' + label.place, 74, y + 14, 'c3');
-    } else text('EMPTY', 74, y + 9, 'u3');
-    if (twice('save' + slot, 222, y + 5, 30, 'SAVE', { disabled: !!why, ask: !!label && !current })){
+      text(fit(label.name + ' - LEVEL ' + label.level + ' ' + label.origin, 230), 30, y + 4, current ? 'm3' : 'w');
+      text(fit('DAY ' + label.day + ' ' + label.time + ' - ' + label.place, 230), 30, y + 14, 'c3');
+    } else text('EMPTY', 30, y + 9, 'u3');
+    if (twice('save' + slot, 266, y + 5, 30, 'SAVE', { disabled: !!why, ask: !!label && !current })){
       if (!writeSlot(slot)) toast('COULD NOT SAVE: THE BROWSER REFUSED'); else toast('SAVED TO SLOT ' + slot);
       Saves.labels = slotLabels();
     }
-    if (twice('load' + slot, 254, y + 5, 30, 'LOAD', { disabled: !label, ask: playing && !why })){
+    if (twice('load' + slot, 298, y + 5, 30, 'LOAD', { disabled: !label, ask: playing && !why })){
       if (loadSlot(slot)) return; else toast('THAT SAVE COULD NOT BE READ');
     }
-    if (twice('del' + slot, 286, y + 5, 36, 'DELETE', { disabled: !label, ask:true })){ deleteSlot(slot); Saves.labels = slotLabels(); }
+    if (twice('del' + slot, 330, y + 5, 36, 'DELETE', { disabled: !label, ask:true })){ deleteSlot(slot); Saves.labels = slotLabels(); }
     Title.saves = Saves.labels.some(Boolean);
   }
-  text(playing && why ? 'CANNOT SAVE: ' + why + '.' : 'SAVES ARE KEPT BY THIS BROWSER, ON THIS COMPUTER.', 60, 190, 'c3');
-  if (uiButton(280, 186, 44, 'CLOSE')) App.overlay = null;
+  text(playing && why ? 'CANNOT SAVE: ' + why + '.' : 'SAVES ARE KEPT BY THIS BROWSER, ON THIS COMPUTER.', 16, 190, 'c3');
+  if (uiButton(324, 186, 44, 'CLOSE')) App.overlay = null;
 };

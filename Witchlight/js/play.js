@@ -9,6 +9,7 @@ Screens.play = function(dt){
   mapN = w.size || MAP_N;          // map.js: how big this place is
   usePalette(paletteFor(w.clock));
   idleTownsfolk(w, dt);            // town.js: people shift about while nothing is happening
+  tickFidgets(w, dt);              // fidget.js: and anyone left standing gets bored
   for (const a of w.actors) a.shake = Math.max(0, a.shake - dt);
   for (const f of w.floaters) f.age += dt;
   w.floaters = w.floaters.filter(f => f.age < 900);
@@ -254,12 +255,12 @@ function drawWorld(w, ox, oy, hover){
     if (!a.alive){ if (a.kind === 'enemy'){ rect(sx - 4, sy, 8, 2, 'c1'); rect(sx - 2, sy - 1, 5, 1, 'c2'); px(sx + 1, sy - 1, 'h2'); } continue; }
     const jolt = a.shake > 0 ? ((a.shake / 45 | 0) % 2 ? 1 : -1) : 0;
     const big = a.kind === 'enemy' && enemySize(a.def).wide >= 28;   // the largest enemies cast a larger shadow
-    things.push({ depth: a.x + a.y + .5, x: sx + jolt, y: sy, shadow: true, big, flip: a.facing > 0,
-      sprite: () => a.kind === 'hero' ? heroSprite(lookOf(a), a.walkFrame || 0, a.back) : a.kind === 'npc' ? heroSprite(a.person.look, 0, a.back) : a.kind === 'ally' ? heroSprite(a.def.look, a.walkFrame || 0, a.back) : enemySprite(a.def, a.walkFrame || 0, a.back) });          // beasts.js
+    things.push({ depth: a.x + a.y + .5, x: sx + jolt, y: sy, shadow: true, big, flip: a.facing > 0, actor: a,
+      sprite: () => a.kind === 'enemy' ? enemySprite(a.def, a.walkFrame || 0, a.back) : personSprite(a) });          // beasts.js, fidget.js
   }
   things.sort((p, q) => p.depth - q.depth);
   for (const t of things) if (t.shadow) stamp(t.big ? bigShadowSprite() : shadowSprite(), t.x + 3, t.y + 1);
-  for (const t of things) stamp(t.sprite(), t.x, t.y, t.flip);
+  for (const t of things){ stamp(t.sprite(), t.x, t.y, t.flip); if (t.actor) drawFidget(t.actor, t.x, t.y, t.flip); }
 
   /* a glint over containers that still hold something */
   for (const box of w.containers) if (box.items.length && !box.lock && box.code !== '%' && box.code !== 'd' && (performance.now() / 350 | 0) % 3){
