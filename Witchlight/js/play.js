@@ -10,6 +10,8 @@ Screens.play = function(dt){
   usePalette(paletteFor(w.clock));
   idleTownsfolk(w, dt);            // town.js: people shift about while nothing is happening
   tickFidgets(w, dt);              // fidget.js: and anyone left standing gets bored
+  tickCritters(w, dt);             // critters.js: the town dog, the birds and the tumbleweed
+  tickPlaceWeather(w, dt);         // weather.js: the sky can change while you stand under it
   for (const a of w.actors) a.shake = Math.max(0, a.shake - dt);
   for (const f of w.floaters) f.age += dt;
   w.floaters = w.floaters.filter(f => f.age < 900);
@@ -258,9 +260,14 @@ function drawWorld(w, ox, oy, hover){
     things.push({ depth: a.x + a.y + .5, x: sx + jolt, y: sy, shadow: true, big, flip: a.facing > 0, actor: a,
       sprite: () => a.kind === 'enemy' ? enemySprite(a.def, a.walkFrame || 0, a.back) : personSprite(a) });          // beasts.js, fidget.js
   }
+  const dog = townCritters(w) && townCritters(w).dog;          // critters.js
+  if (dog){ const [sx, sy] = actorScreen(dog, ox, oy); things.push({ depth: dog.x + dog.y + .4, x: sx, y: sy, shadow: false, flip: dog.facing > 0, sprite: () => dogSprite(dog), dog }); }
+  const weed = townCritters(w) && townCritters(w).weed;
+  if (weed){ const [sx, sy] = actorScreen(weed, ox, oy); things.push({ depth: weed.x + weed.y + .45, x: sx, y: sy - weedLift(w, weed), shadow: false, flip: weed.dir < 0, sprite: () => weedSprite(weed) }); }
   things.sort((p, q) => p.depth - q.depth);
   for (const t of things) if (t.shadow) stamp(t.big ? bigShadowSprite() : shadowSprite(), t.x + 3, t.y + 1);
-  for (const t of things){ stamp(t.sprite(), t.x, t.y, t.flip); if (t.actor) drawFidget(t.actor, t.x, t.y, t.flip); }
+  for (const t of things){ stamp(t.sprite(), t.x, t.y, t.flip); if (t.actor) drawFidget(t.actor, t.x, t.y, t.flip); if (t.dog) drawDogExtras(t.dog, t.x, t.y); }
+  drawBirds(w, ox, oy);
 
   /* a glint over containers that still hold something */
   for (const box of w.containers) if (box.items.length && !box.lock && box.code !== '%' && box.code !== 'd' && (performance.now() / 350 | 0) % 3){

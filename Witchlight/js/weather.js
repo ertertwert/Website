@@ -1,6 +1,6 @@
 /* weather.js
    Weather on the world map. Its effects only matter while you travel, but you still see it in any place
-   that is under the open sky (isOutdoors): it is whatever the sky was doing when you walked in.
+   that is under the open sky (isOutdoors), and it can begin and end while you stand there (tickPlaceWeather).
 
    Each kind (WEATHER) changes four things:
      pace    how long every step takes (1.5 = half as long again)
@@ -41,6 +41,27 @@ function tickWeather(){
   const was = now && now.region === Game.region ? WEATHER[now.kind] : null, next = rollWeather();
   if (next.starts) say(world, next.starts, 'c4');
   else if (was && was.name) say(world, 'THE ' + was.name + ' BLOWS ITSELF OUT.', 'c4');
+}
+/* Called every frame of a place (play.js). Game time hardly moves while you stand in a town, so here the
+   sky changes on a real-time clock instead: about every two minutes, weather that is blowing ends, and a
+   clear sky may turn. Only where you can see the sky, and never in the middle of a fight. */
+const PLACE_WEATHER_EVERY = [90000, 150000];          // ms between one change and the next
+const PLACE_WEATHER_CHANCE = 70;                      // % that a clear sky turns to weather when its time comes
+let placeWeatherIn = 0;
+function tickPlaceWeather(w, dt){
+  if (!isOutdoors(w.area) || w.mode !== 'explore' || App.overlay) return;
+  if (placeWeatherIn <= 0) placeWeatherIn = PLACE_WEATHER_EVERY[0] + Math.random() * (PLACE_WEATHER_EVERY[1] - PLACE_WEATHER_EVERY[0]);
+  placeWeatherIn -= dt;
+  if (placeWeatherIn > 0) return;
+  const was = weatherNow(), kinds = Object.keys(WEATHER).filter(k => k !== 'still' && (WEATHER[k].regions || []).includes(Game.region));          // not clear air: there is nothing to see
+  if (was !== WEATHER.fair){
+    Game.flags.weather = { kind:'fair', region:Game.region, until:Game.clock + roll(8, 20) * 60 };
+    say(w, was === WEATHER.still ? 'THE WIND PICKS UP AGAIN.' : 'THE ' + was.name + ' BLOWS ITSELF OUT.', 'c4');
+  } else if (kinds.length && d100() <= PLACE_WEATHER_CHANCE){
+    const kind = kinds[roll(0, kinds.length - 1)];
+    Game.flags.weather = { kind, region:Game.region, until:Game.clock + roll(4, 12) * 60 };
+    say(w, WEATHER[kind].starts, 'c4');
+  }
 }
 /* Is a place under the open sky? Towns, camps and the open road are; anything with floors of stone, cave
    or metal under most of it, or more than one floor, is not. */
