@@ -361,7 +361,10 @@ Overlays.loot = function(){
     if (drawItemRow(item, 96, y + 16 + n*13, 192, false)){ hint = itemDef(item).name + ': ' + itemAbout(item); if (Input.click) lootItem(w, box, item); }
   }
   weightLine(ch, 100, y + h - 28);
-  if (uiButton(100, y + h - 18, 60, 'TAKE ALL', { disabled: !box.items.length })) for (const item of [...box.items]) lootItem(w, box, item);
+  if (uiButton(100, y + h - 18, 60, 'TAKE ALL', { disabled: !box.items.length })){
+    for (const item of [...box.items]) lootItem(w, box, item);
+    if (!box.items.length) App.overlay = null;          // everything taken: nothing left to look at
+  }
   if (uiButton(240, y + h - 18, 44, 'CLOSE') || !w.containers.includes(box) && !box.items.length) App.overlay = null;
   if (hint){ const lines = wrap(hint, 60).slice(0, 3); frame(60, y + h + 4, 264, 8 + lines.length * 7, 'u1'); lines.forEach((l, n) => text(l, 66, y + h + 8 + n*7, 'w')); }
 };
