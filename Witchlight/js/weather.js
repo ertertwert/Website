@@ -72,17 +72,18 @@ function isOutdoors(area){
 }
 /* Drawn over the map and under the buttons. t is the time in milliseconds, so everything drifts.
    w: which weather to draw. Left out, it is the weather right now. (The title screen asks for each in turn.) */
-function drawWeather(w = weatherNow()){
+/* amount: 1 is the full weather. The title screen asks for less (title.js). */
+function drawWeather(w = weatherNow(), amount = 1){
   const t = performance.now(), H = VIEW_H * CELL;
-  if (w === WEATHER.ash) for (let n = 0; n < 110; n++){            // grey specks blowing down and across
+  if (w === WEATHER.ash) for (let n = 0; n < 110 * amount; n++){            // grey specks blowing down and across
     const speed = 30 + hash(n, 3, 1) * 50;
     px((hash(n, 1, 7) * SCREEN_W + t * speed / 1000) % SCREEN_W, (hash(n, 2, 7) * H + t * speed / 2600) % H, n % 3 ? 'c3' : 'c4');
   }
-  if (w === WEATHER.squall) for (let n = 0; n < 80; n++){          // short slanting strokes of rain
+  if (w === WEATHER.squall) for (let n = 0; n < 80 * amount; n++){          // short slanting strokes of rain
     const x = (hash(n, 1, 9) * SCREEN_W + t * .12) % SCREEN_W, y = (hash(n, 2, 9) * H + t * (.2 + hash(n, 3, 9) * .1)) % H;
     px(x, y, 'c4'); px(x + 1, y + 1, 'c3'); px(x + 2, y + 2, 'c3');
   }
-  if (w === WEATHER.fog) for (let band = 0; band < 7; band++){     // slow broken bands of mist
+  if (w === WEATHER.fog) for (let band = 0; band < 7; band += amount < 1 ? 2 : 1){     // slow broken bands of mist
     const y0 = Math.round(band * H / 7 + Math.sin(t / 3000 + band) * 4), shift = Math.round(t / (60 + band * 9));
     for (let line = 0; line < 4; line++) for (let x = -24; x < SCREEN_W; x += 24){
       const at = x + (shift + line * 7 + band * 11) % 24, y = y0 + line * 2;

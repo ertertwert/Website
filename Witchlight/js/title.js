@@ -111,12 +111,48 @@ function titleFront(t){
   }
 }
 /* Whoever is on the road: the drifter and the dog, and now and then a tumbleweed, a hound and a flight of birds. */
+/* The traveller on the title screen, seen from the side and walking right. The game's own hero picture
+   faces you, which looked odd on a road that runs across the screen, so the title has this one of its own:
+   a body, and two pairs of legs (striding, and passing each other). */
+const WALKER_MAP = { k:'k', L:'l2', l:'l1', s:'s2', H:'h2', h:'h1', m:'m2', P:'l3', p:'l2', T:'c2', B:'l1' };
+const WALKER_BODY = [
+"....kkkk....",
+"...kLLLLk...",
+"..kLLLLLLk..",
+"..kLLLlssk..",
+"..kLLlsssk..",
+"..kLLlssk...",
+"...kllkk....",
+"..kHHHHHk...",
+".kPkHHHHhk..",
+"kPPkHHHHhk..",
+"kPPkHHhHhk..",
+"kPpkHHhHhk..",
+"kppkHHhHhk..",
+".kkkHHhshk..",
+"..kHHHHHhk..",
+"..kHHHHHhk..",
+"..kHmmmmhk..",
+"..kkkkkkkk.."];
+const WALKER_LEGS = [[
+"..kTTkkTTk..",
+".kTTk..kTTk.",
+".kTk....kTk.",
+"kBBk....kBBk",
+"kkkk....kkkk"], [
+"...kTTTTk...",
+"...kTTTTk...",
+"....kTTk....",
+"....kBBBk...",
+"....kkkkk..."]];
+const walkerSprite = legs => bake('walker' + legs, 12, 24, 6, 23, 0, 0, () => sprite([...WALKER_BODY, ...WALKER_LEGS[legs]], WALKER_MAP, -6, -23 + legs));          // a step down as the legs pass
+
 function titleTravellers(t){
-  const G = TITLE_GROUND, step = [0, 1, 0, 2][(t * 6 | 0) % 4];
+  const G = TITLE_GROUND;
   const hound = t % 31;                                                                        // a hound lopes past on the far verge
   if (hound < 6) stamp(enemySprite(ENEMIES.ashHound, [0, 1, 0, 2][(t * 9 | 0) % 4]), 420 - hound * 95, G + 6);
   stamp(shadowSprite(), 136, G + 20); stamp(sootSprite('soot', (t * 5 | 0) % 3), 134, G + 19, true);          // hound.js: Soot, the lamp-hound
-  stamp(shadowSprite(), 173, G + 19); stamp(heroSprite({ armour:'coat', head:'hood', weapon:'none', skin:0, hair:0 }, step), 170, G + 18, true);
+  stamp(shadowSprite(), 173, G + 19); stamp(walkerSprite((t * 5 | 0) % 2), 170, G + 18);
   const weed = t % 17;                                                                         // the wind is going their way
   if (weed < 9) stamp(weedSprite({ age:weed * 1000 }), -10 + weed * 52, G + 23 - Math.round(Math.abs(Math.sin(weed * 5)) * 5));
   const flock = (t + 6) % 19;                                                                  // birds, in a V
@@ -126,10 +162,11 @@ function titleTravellers(t){
   }
 }
 /* The sky's moods, one after another: clear, ash, clear, rain, clear, fog. */
-const TITLE_SKIES = [['fair', 10], ['ash', 12], ['fair', 8], ['squall', 11], ['fair', 8], ['fog', 12]];          // [weather, seconds]
+const TITLE_SKIES = [['fair', 12], ['ash', 8], ['fair', 10], ['squall', 8], ['fair', 10], ['fog', 10]];          // [weather, seconds]
+const TITLE_WEATHER = .3;          // how much of the full storm the title shows: 1 is what you get on the road (guess)
 function titleWeather(t){
   let left = t % TITLE_SKIES.reduce((sum, [, secs]) => sum + secs, 0);
-  for (const [kind, secs] of TITLE_SKIES){ if (left < secs){ drawWeather(WEATHER[kind]); return; } left -= secs; }          // weather.js
+  for (const [kind, secs] of TITLE_SKIES){ if (left < secs){ drawWeather(WEATHER[kind], TITLE_WEATHER); return; } left -= secs; }          // weather.js
 }
 
 Screens.title = function(){
