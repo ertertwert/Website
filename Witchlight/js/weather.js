@@ -70,9 +70,10 @@ function isOutdoors(area){
   const ground = area.ground.join(''), open = [...ground].filter(ch => '.=ng'.includes(ch)).length;
   return open * 2 > ground.length;
 }
-/* Drawn over the map and under the buttons. t is the time in milliseconds, so everything drifts. */
-function drawWeather(){
-  const w = weatherNow(), t = performance.now(), H = VIEW_H * CELL;
+/* Drawn over the map and under the buttons. t is the time in milliseconds, so everything drifts.
+   w: which weather to draw. Left out, it is the weather right now. (The title screen asks for each in turn.) */
+function drawWeather(w = weatherNow()){
+  const t = performance.now(), H = VIEW_H * CELL;
   if (w === WEATHER.ash) for (let n = 0; n < 110; n++){            // grey specks blowing down and across
     const speed = 30 + hash(n, 3, 1) * 50;
     px((hash(n, 1, 7) * SCREEN_W + t * speed / 1000) % SCREEN_W, (hash(n, 2, 7) * H + t * speed / 2600) % H, n % 3 ? 'c3' : 'c4');
