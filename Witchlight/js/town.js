@@ -480,6 +480,30 @@ function newNpc(id, i, j){
   const person = PEOPLE[id];
   return { kind:'npc', id, person, name:person.name, i, j, x:i, y:j, facing: i < mapN / 2 ? 1 : -1, alive:true, shake:0, walkFrame:0 };
 }
+/* People do not stand like statues. Every few seconds each one turns, or takes a step to a tile beside
+   the spot the map gave them (world.homes) and later back. They stop and look at you when you come close,
+   so you can always click on them, and they keep still during fights and while you are walking. (guess) */
+const IDLE_MIN = 2500, IDLE_MAX = 7000;          // milliseconds between one small movement and the next
+function idleTownsfolk(w, dt){
+  if (w.mode !== 'explore' || w.busy || App.overlay) return;
+  for (const n of w.npcs){
+    if (n.moving) continue;
+    if (tileDist(n, w.hero) <= 2){ face(n, w.hero); n.idle = 1500; continue; }
+    n.idle = (n.idle ?? IDLE_MIN + Math.random() * (IDLE_MAX - IDLE_MIN)) - dt;
+    if (n.idle > 0) continue;
+    n.idle = IDLE_MIN + Math.random() * (IDLE_MAX - IDLE_MIN);
+    const home = w.homes[n.id] || n, r = Math.random();
+    if (r < .35) n.facing = -n.facing;                    // look the other way
+    else if (r < .55) n.back = !n.back;                   // turn round
+    else {
+      const free = t => tileDist(t, home) <= 1 && !isSolid(w, t.i, t.j) && !objectAt(w, t.i, t.j) && !actorAt(w, t.i, t.j) && !w.containers.some(box => box.i === t.i && box.j === t.j);
+      const spots = [[1,0],[-1,0],[0,1],[0,-1]].map(([di, dj]) => ({ i:n.i + di, j:n.j + dj })).filter(free);
+      if (!spots.length) continue;
+      n.moving = true;
+      stepTo(n, spots[Math.floor(Math.random() * spots.length)]).then(() => { n.moving = false; });          // combat.js
+    }
+  }
+}
 const npcAt = (world, i, j) => world.npcs.find(n => n.i === i && n.j === j) || null;
 
 /* ---------- talking ---------- */

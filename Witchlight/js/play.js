@@ -8,6 +8,7 @@ Screens.play = function(dt){
   const w = world, hero = w.hero;
   mapN = w.size || MAP_N;          // map.js: how big this place is
   usePalette(paletteFor(w.clock));
+  idleTownsfolk(w, dt);            // town.js: people shift about while nothing is happening
   for (const a of w.actors) a.shake = Math.max(0, a.shake - dt);
   for (const f of w.floaters) f.age += dt;
   w.floaters = w.floaters.filter(f => f.age < 900);
@@ -22,9 +23,7 @@ Screens.play = function(dt){
   if (!App.overlay) for (const key of Input.keys){ const d = panKey(key); if (d){ w.look.x = clamp(w.look.x + d[0] * 32, -192, 192); w.look.y = clamp(w.look.y + d[1] * 24, -120, 120); } }
   w.look.nowX += (w.look.x - w.look.nowX) * k; w.look.nowY += (w.look.y - w.look.nowY) * k;
   const ox = VIEW_CX - Math.round(w.cam.x + w.look.nowX), oy = VIEW_CY - Math.round(w.cam.y + w.look.nowY);
-  /* The mouse wheel zooms out one step and back. Everything in the place is drawn smaller around the middle of the view. */
-  if (!App.overlay && Input.wheel) Camera.zoomOut = Input.wheel > 0;
-  const z = Camera.zoomOut ? ZOOM_OUT : 1;
+  const z = 1;          // places are always drawn full size (they used to zoom out with the wheel, which was too hard to read). The world map still zooms.
 
   let hover = findHover(w, ox, oy, z);
   /* a click anywhere outside the open spell list just closes it */
@@ -34,6 +33,7 @@ Screens.play = function(dt){
   c.translate(VIEW_CX, VIEW_CY); c.scale(z, z); c.translate(-VIEW_CX, -VIEW_CY);
   drawWorld(w, ox, oy, hover);
   c.restore();
+  if (isOutdoors(w.area)) drawWeather();           // weather.js: the sky you walked in under
   drawFloaters(w, ox, oy, z);                      // damage numbers stay full size so they can be read
   drawHud(w);
   drawTopBar(w, hover);
@@ -255,7 +255,7 @@ function drawWorld(w, ox, oy, hover){
     const jolt = a.shake > 0 ? ((a.shake / 45 | 0) % 2 ? 1 : -1) : 0;
     const big = a.kind === 'enemy' && enemySize(a.def).wide >= 28;   // the largest enemies cast a larger shadow
     things.push({ depth: a.x + a.y + .5, x: sx + jolt, y: sy, shadow: true, big, flip: a.facing > 0,
-      sprite: () => a.kind === 'hero' ? heroSprite(lookOf(a), a.walkFrame || 0) : a.kind === 'npc' ? heroSprite(a.person.look) : a.kind === 'ally' ? heroSprite(a.def.look, a.walkFrame || 0) : enemySprite(a.def, a.walkFrame || 0) });          // beasts.js
+      sprite: () => a.kind === 'hero' ? heroSprite(lookOf(a), a.walkFrame || 0, a.back) : a.kind === 'npc' ? heroSprite(a.person.look, 0, a.back) : a.kind === 'ally' ? heroSprite(a.def.look, a.walkFrame || 0, a.back) : enemySprite(a.def, a.walkFrame || 0, a.back) });          // beasts.js
   }
   things.sort((p, q) => p.depth - q.depth);
   for (const t of things) if (t.shadow) stamp(t.big ? bigShadowSprite() : shadowSprite(), t.x + 3, t.y + 1);

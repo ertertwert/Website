@@ -119,6 +119,15 @@ ENEMY_ART.lampEater = { map:{k:'k',U:'m2',u:'u3',E:'h3',W:'w',M:'m3',r:'r4'}, bo
 "..kkUUUuuuuuuuuuukk.......",
 "....kkkuuuuuuukkk.........",
 ".......kkkkkkk............"]};
+/* no eye and no mouth, only the bulk of it and the lure still held out in front */
+ENEMY_BACK_ROWS.lampEater = {
+    8:"..kUUUUUUUUUUUUUuuuk......",
+    9:".kUUUUUUUUUUUUUuuuuuk.....",
+    10:".kUUuUUUuUUUUUuuuuuuk.....",
+    11:"kUUUUUUUUUUUUuuuuuuuuk....",
+    12:"kUUUuUUUuUUUUuuuuuuuuuk...",
+    13:"kUUUUUUUUUUUUUuuuuuuuuk...",
+    14:"kUUUUUUUUUUUUuuuuuuuuk...." };
 /* a ringed worm as thick as a wagon, arching out of the road with its jaws low */
 ENEMY_ART.roadWyrm = { map:{k:'k',A:'b2',a:'b1',E:'h3',W:'w'}, bob:true, rows:[
 "..............kkkkkk..........",
@@ -137,6 +146,11 @@ ENEMY_ART.roadWyrm = { map:{k:'k',A:'b2',a:'b1',E:'h3',W:'w'}, bob:true, rows:[
 "......................kaaAAkkk",
 ".......................kaaAAAk",
 "........................kkkkk."]};
+/* the back of the head, no eye and no fang */
+ENEMY_BACK_ROWS.roadWyrm = {
+    7:"kAAAkAAkAak........kaaAkAk....",
+    9:"kAAAAAAak...........kaaAkAk...",
+    10:".kkkkAak.............kaAkAAk.." };
 Object.assign(WEAPONS, {
   eaterLure:{weight:2, icon:'arc', name:"THE EATER'S LURE", skill:'relic', ap:3, dmg:[24,36], type:'burn', acc:30, range:10, mag:10, ammo:'cells', crit:10, look:'arc'},
   wyrmTooth:{weight:4, icon:'blade', name:'WYRMTOOTH', skill:'melee', ap:4, dmg:[30,44], type:'physical', acc:25, range:1, crit:15, look:'club'}

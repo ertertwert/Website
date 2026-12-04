@@ -115,7 +115,7 @@ const HERO_BODY = [
 "......kkkkk.kkkkk..."];
 const HERO_ARMOUR = {
   clothes: { y:0, rows:[], map:{} },
-  leathers:{ y:10, map:{k:'k',J:'l3',j:'l2',d:'l1',p:'b2',B:'b3',b:'b1'}, rows:[
+  leathers:{ y:10, map:{k:'k',J:'l3',j:'l2',d:'l1',p:'b2',B:'b3',b:'b1'}, back:{p:'l3'}, rows:[          // back: colours to swap when seen from behind (the strap is painted out)
 "......kdJJJJJJJdk...",
 ".....kddJJJJJJJddk..",
 ".....kJjkJJJpJkjJk..",
@@ -139,7 +139,7 @@ const HERO_ARMOUR = {
 ".......kMmk.kMmk....",
 ".......kMmk.kMmk....",
 ".......kmdk.kmdk...."]},
-  coat:    { y:10, map:{k:'k',C:'h2',c:'h1',Q:'h3',m:'m2',w:'w'}, rows:[
+  coat:    { y:10, map:{k:'k',C:'h2',c:'h1',Q:'h3',m:'m2',w:'w'}, back:{m:'h2'}, rows:[
 "......kQCCCCCCCCk...",
 ".....kQCCCCCCCCCCk..",
 ".....kCckCCmCCkcCk..",
@@ -185,6 +185,33 @@ const HERO_HEAD = {
 ".......kkkkkkkkk....",
 ".......kbGgbGgbk...."]}
 };
+/* The same person seen from behind (walking away from you, up the screen). Only the head changes:
+   hair covers the face, a hood has no opening, a helm has no visor, goggles are just a strap. */
+const HERO_BACK = { y:6, rows:[
+".......kHHHHHHHk....",
+".......kHHHHHHhk....",
+".......khHHHHhhk...."]};
+const HERO_HEAD_BACK = {
+  hood:   { y:2, map:{k:'k',H:'l2',h:'l1'}, rows:[
+".........kkkkk......",
+".......kkHHHHHkk....",
+"......kHHHHHHHHHk...",
+"......kHHHHHHHHHk...",
+"......kHHHHHHHhHk...",
+"......kHHHHHHHhhk...",
+"......kHHHHHHhhhk...",
+"......kHHHHHHhhhk...",
+".......kHHHhhhhk...."]},
+  helm:   { y:2, map:{k:'k',M:'c4',m:'c3',d:'c2'}, rows:[
+".........kkkkk......",
+"........kMMMMMk.....",
+".......kMMMMMMmk....",
+".......kMMMMMmmk....",
+".......kMMMMmmmk....",
+".......kkmmmmdkk...."]},
+  goggles:{ y:7, map:{k:'k',b:'b2'}, rows:[
+".......kbbbbbbbk...."]}
+};
 /* Weapons sit in the hero's left hand (screen left). */
 const HERO_WEAPON = {
   none:    { y:0, rows:[], map:{} },
@@ -214,11 +241,23 @@ const HERO_WEAPON = {
 "MmCCCCk.............",
 ".kkkcLk.............",
 "....kLk............."]},
-  rifle:   { y:2, map:{k:'k',C:'c4',c:'c2',L:'l3',l:'l2'}, rows:[
-"...kk...............","...kCk..............","...kCk..............","...kCk..............",
-"...kCk..............","...kCk..............","...kCk..............","...kCk..............",
-"...kCk..............","..kcCk..............","..kLLk..............","..kLLk..............",
-"..kLLk..............","..kLlk..............","..kLlk..............","..kllk..............","..kkkk.............."]}
+  /* a long gun is carried in both hands across the chest, muzzle up by the shoulder. Seen from behind it is slung across the back. */
+  rifle:   { y:7, map:{k:'k',C:'c4',c:'c2',L:'l3',l:'l2'}, rows:[
+"...kk...............",
+"...kCCk.............",
+"....kCCk............",
+".....kCCk...........",
+"......kCCk..........",
+".......kCCk.........",
+"........kCCk........",
+".........kCCk.......",
+"..........kcCk......",
+"...........kLLk.....",
+"............kLLk....",
+".............kLLk...",
+"..............kLLk..",
+"...............kllk.",
+"................kk.."]}
 };
 /* Walk frames are made from the standing picture by lifting one leg a pixel.
    Shifts columns x..x+w-1, rows y0..y1 of the sprite being baked up by one. */
@@ -228,14 +267,16 @@ function liftLeg(x, w, y0, y1){
   c.putImageData(img, x, y0 - 1);
 }
 /* look: {armour, head, weapon, skin, hair}. frame: 0 standing, 1 and 2 are the
-   two halves of a step. Each look and frame is baked once. */
-function heroSprite(look, frame = 0){
-  const key = 'hero|' + [look.armour, look.head, look.weapon, look.skin, look.hair, frame, look.tone || ''].join(',');
+   two halves of a step. back: seen from behind. Each look, frame and side is baked once. */
+function heroSprite(look, frame = 0, back = false){
+  const key = 'hero|' + [look.armour, look.head, look.weapon, look.skin, look.hair, frame, look.tone || '', back ? 'back' : ''].join(',');
   return bake(key, 22, 30, 11, 27, 0, 0, () => {
     const skin = look.tone || SKIN_TONES[look.skin], hair = HAIR_COLOURS[look.hair];       // tone: for wights and machines
     sprite(HERO_BODY, {k:'k',H:hair[0],h:hair[1],s:skin[0],S:skin[1],e:'k',T:'c3',t:'c2',b:'b1',L:'l2',l:'l1',B:'u3'}, -11, -27);
-    for (const layer of [HERO_ARMOUR[look.armour], HERO_HEAD[look.head], HERO_WEAPON[look.weapon]])
-      if (layer) sprite(layer.rows, layer.map, -11, -27 + layer.y);
+    if (back) sprite(HERO_BACK.rows, {k:'k',H:hair[0],h:hair[1]}, -11, -27 + HERO_BACK.y);
+    const head = back && HERO_HEAD_BACK[look.head] || HERO_HEAD[look.head];
+    for (const layer of [HERO_ARMOUR[look.armour], head, HERO_WEAPON[look.weapon]])
+      if (layer) sprite(layer.rows, back && layer.back ? { ...layer.map, ...layer.back } : layer.map, -11, -27 + layer.y);
     if (frame === 1) liftLeg(6, 5, 24, 28);
     if (frame === 2) liftLeg(12, 5, 24, 28);
   });

@@ -1,5 +1,6 @@
 /* weather.js
-   Weather on the world map. It only matters while you travel: inside a place the walls keep it out.
+   Weather on the world map. Its effects only matter while you travel, but you still see it in any place
+   that is under the open sky (isOutdoors): it is whatever the sky was doing when you walked in.
 
    Each kind (WEATHER) changes four things:
      pace    how long every step takes (1.5 = half as long again)
@@ -40,6 +41,13 @@ function tickWeather(){
   const was = now && now.region === Game.region ? WEATHER[now.kind] : null, next = rollWeather();
   if (next.starts) say(world, next.starts, 'c4');
   else if (was && was.name) say(world, 'THE ' + was.name + ' BLOWS ITSELF OUT.', 'c4');
+}
+/* Is a place under the open sky? Towns, camps and the open road are; anything with floors of stone, cave
+   or metal under most of it, or more than one floor, is not. */
+function isOutdoors(area){
+  if (area.floor || area.stairs) return false;
+  const ground = area.ground.join(''), open = [...ground].filter(ch => '.=ng'.includes(ch)).length;
+  return open * 2 > ground.length;
 }
 /* Drawn over the map and under the buttons. t is the time in milliseconds, so everything drifts. */
 function drawWeather(){

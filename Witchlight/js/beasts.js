@@ -575,12 +575,254 @@ unlit:{ map:{k:'k',D:'u2',d:'u1',x:'m3',b:'b1',o:'u1',c:'c2'}, bob:true, rows:[
 "............................"]}
 };
 
-/* The picture for an enemy. frame: 0 standing, 1 and 2 the two halves of a step. Each is baked once. */
-function enemySprite(def, frame = 0){
+/* Seen from behind. An enemy has one picture, so its back view is that picture with some rows drawn again:
+   the rows that change when it turns round are listed here by row number (the top row is 0). A face becomes
+   the back of a head, teeth a closed jaw, a lens a plain plate, a breastplate the cloak that hangs over it.
+   Rows not listed are the same from both sides. Each row must be as wide as the picture and use only that
+   picture's letters. Enemies whose pictures live in other files (shoreplaces.js, sounding.js, hunts.js) add
+   theirs there. A new enemy needs an entry, or it will simply look the same from both sides.
+   (The hero and townsfolk have their own back view: see HERO_BACK in art.js.) */
+const ENEMY_BACK_ROWS = {
+  /* ----- beasts ----- */
+  /* both ears, the back of the skull, and a jaw you cannot see */
+  ashHound:{
+    0:"..kk.kk.............kk..",
+    1:".kAAkAAk...........kAk..",
+    2:".kAAAAAkkkkkkkkkk.kAk...",
+    4:"kAAAAAAAAAAAhAAAAAAk....",
+    5:"kaAAAaAAAAAAAAAAAAAk....",
+    6:".kaaaaaAAAAAAAAAAAak...." },
+  /* the second ear shows, and the jaw and its drool are hidden */
+  blightHound:{
+    1:".kk.kkmk.kmk.kmk....k.....",
+    2:"kAAkAkMMkkMMkkMMkk.kAk....",
+    4:"kAAAAAAAAAhAAAhAAAAAk.....",
+    6:".kaaaAaaAAAAMAAAAAAak.....",
+    7:"..kkkkkaaAAMMMaAAAaak.....",
+    8:"......kaAAkkMkkkaAAak.....",
+    9:"......kaAk.kmk..kaAAk....." },
+  /* no eye lamp, the jaw shut, a seam down the back of the head */
+  rustHound:{
+    4:"kCCCCCkRcRRRRRRRcRRk......",
+    5:"kCcCCCkRRRRRrRRRRRRk......",
+    6:"kCCcCCkrRRRRrRRRRRrk......",
+    8:".......kkckkkkkkckk.......",
+    9:".......kck.....kck........" },
+  /* no eye and no teeth, only glass */
+  glassStalker:{
+    7:"kGGGGGgGGGGGGGGGGGGgkkGk..",
+    8:".kggGggGGGGGGGGGGGgk..kMk." },
+  /* the embers still show through the cracks, but not the eye or the teeth */
+  cinderStalker:{
+    5:"kAAAAAAeAAAeAAAeAAAAeAAAAk....",
+    7:".kaaaaaAAAeAAAAAeAAAAaak......" },
+  /* the great jaw is out of sight under the head */
+  ashmaw:{
+    8:"kAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAk...",
+    11:".kaaaaaaaAAAAAAAAAAAAAAAAAAAAAAAAAAakaak",
+    13:"......kaaaAAAAAaaaaaaaaaaaaAAAAAAaak....",
+    14:"......kaaaAAAAakkkkkkkkkkkaaAAAAAaak....",
+    15:".......kaaAAAak..........kaaAAAAaak....." },
+  /* the jaws are out of sight, the egg sacs are not */
+  broodMother:{
+    9:"kAAAAAAAAAAAAAAAAAAAAAAAAAAoOoAAAAAAAk..",
+    12:".kaaaaaaAAAAAAAAAAAAAAAAAAAAAAAAAAaak...",
+    14:"......kaaakkAAkkkaaakkkkkkaaaaaaakk.....",
+    15:".......kkkaAkkaAkkkkaAk..kkkkkkkk.......",
+    16:"........kaAk.kaAk..kaAk................." },
+
+  /* ----- people ----- */
+  /* the crest runs on down the back of a shaved head, and the chest strap crosses the other way */
+  reaver:{
+    6:"........kssRRssk......",
+    7:"........kssRRsSk......",
+    8:"........ksssRsSk......",
+    12:"...kccckLLLLlLLksSk...",
+    14:"....kskLLLlLLLLksSk...",
+    15:"....kskLLlLLLLLkssk..." },
+  /* the back of the hood, the goggle strap, the knot of the rag, and the shell belt crossing the other way */
+  reaverGun:{
+    4:"...kCk.kHHHHHHHk......",
+    5:"...kCk.kDDDDDDDk......",
+    6:"...kCk.kHHHHHHhk......",
+    7:"...kCk.kHHrrHhhk......",
+    8:"...kCk..kHHhhhk.......",
+    9:"...kCk.kkDDDDDkkk.....",
+    10:"...kCkkDDDDDyDDDDk....",
+    11:"..kcCkDDDDDDDyDDdDk...",
+    12:"..kLLkDkDDDDDDykdDk...",
+    13:"..kLLskkDDDDDDDkdDk...",
+    14:"..kLLkkDyDDDDDDkdDk...",
+    15:"..kLkkkDDyDDDDDkdDk...",
+    16:"..kkk.kDDDyDDDDkssk..." },
+  /* no eye slit and no grille, a spine instead of a belly, one old scar, no buckle */
+  reaverBrute:{
+    6:".kkWWkk....kMMMMMMmk........",
+    8:"..kWWk.....kMMMMMmmk........",
+    12:"..kWWkssSkssssSssssSkssk....",
+    13:"..kssksSkkssssSssssSkksSk...",
+    14:"..ksssSk.kssssSssxsSk.ksk...",
+    15:"..kkkkk..kssssSsssxSk.ksk...",
+    16:".........kssssSsssSSk.ksk...",
+    17:".........kssssSssSSSk.ksk...",
+    19:".........kbbbbbbbbbbk.kssk.." },
+  /* brown hair under the hat, and the red cloak hanging over everything down to the knee */
+  reaverChief:{
+    6:"......kkkkllllllkkkkk...",
+    7:".........kllllllk.......",
+    8:".........ksllllSk.......",
+    9:"..........kssSSk........",
+    10:"..kk....kkkRRRkkkk......",
+    11:".kCCkkkkRRRRRRRRRRk.....",
+    12:"kCCCCCCkRRRRRRRRRRRk....",
+    13:".kkkcLLkRRRRRRRRRRRk....",
+    14:"...kLLskRRRRRRRRRRRrk...",
+    15:"....kkkkRRRRRRRRRRrrk...",
+    16:"......kRRRRRRRRRRRRrk...",
+    17:"......kRRRRrRRRRrRRrk...",
+    18:"......kRRRRrRRRRrRRrk...",
+    19:"......kRRRRrRRRRrRRrk...",
+    20:"......kRRRRrRRRRrRRrk...",
+    21:"......kRRRRrRRRRrRrrk...",
+    22:"......krRRRrRRRRrRrrk..." },
+
+  /* the dead. A hood with nothing to see in it, only its seam */
+  wight:{
+    3:".......kHHHHHHHk......",
+    4:".......kHHHhHHHk......",
+    5:".......kHHHhHHhk......",
+    6:"......kkHHHhHHHkk....." },
+  /* the smooth back of a skull, shoulder blades, and a spine with the ribs coming off it */
+  boneWarden:{
+    7:".......kWWWWWWwk..kCk.....",
+    8:".......kWWWWWwwk..kCk.....",
+    9:"........kWWWwwk...kCk.....",
+    12:".kOOOOkkWWWwWWWWkkLLk.....",
+    13:"kOOooOOkkWWwWWkkWWkLk.....",
+    14:"kOoOOoOk.kkwkk.kkWkk......",
+    15:"kOoOOoOkkWWwWWk..kk.......",
+    16:"kOOooOOk.kkwkk............",
+    17:".kOOOOk.kWWwWWk...........",
+    18:"..kkkk...kkwkk............" },
+  /* a crown with no jewels, a helm with no visor, and the torn cape over the hole where the heart burned */
+  hollowKing:{
+    4:".kFk.....kyYYYYYyk........",
+    6:".kFk.....kMMMMMMMk........",
+    7:".kFk.....kMMMmMMmk........",
+    8:".kFk.....kMMMmMmmk........",
+    9:".kFk.....kMmmmmmmk........",
+    11:".kFk...kkkkRRRRRkkkk......",
+    12:".kFk..kMMMkRRRRRkMMMkR....",
+    13:".kFk.kMMMMkRRRRRkMMMmkR...",
+    14:".kFk.kMMmkRRRrRRRkmMmkR...",
+    15:"kkykkkMmkkRRRrRRRkkmmkRR..",
+    16:".kLkskkk.kRRRrRRRk.kmkRR..",
+    17:".kLkkk...kRRrRRRrk.kmkRR..",
+    18:"..k......kRRrRRRrk.kmkRRr.",
+    19:".........kRRrRRrrk.kkkRRr.",
+    20:".........kRrRRRrRk..kRRRr.",
+    21:".........kRrRkRrrk..kRRrr.",
+    22:".........krmk.kMrk..kRRr.." },
+  /* the back of the cowl, and one more shard of glass grown out between the shoulders */
+  choirWight:{
+    6:".....kgkWWWWWWwkgk.kGgk...",
+    7:".....kkkWWWwWWwkkkkkgk....",
+    8:"......kWWWWwWWwwkWkkk.....",
+    9:"......kWWWWwWwwwkWWk......",
+    10:".....kWWWWWWWWWWwwWWk.....",
+    12:"....kWWkWWkGkWWWkwwWk.....",
+    13:"...kWWwkWWkGgkWWkwWWk.....",
+    14:"...kWwk.kWkGgkWWk.kWwk....",
+    15:"...ksk..kWWkgkWWk..ksk....",
+    16:"...kk...kWWWkWWWk..kk....." },
+  /* the two gold tails of the mitre hanging down the cowl, and a plain fold where the stole was */
+  cantor:{
+    9:"kssk......kWYWWYWk......kssk",
+    10:"kssk......kWYWWYWk......kssk",
+    11:".kWk......kWyWWyWk......kWk.",
+    12:".kWWk......kWWWWk......kWWk.",
+    13:".kWWWk....kkWWWWkk....kWWWk.",
+    14:"..kWWWkkkkWWWWWWWWkkkkWWWk..",
+    15:"...kWWWWWWWWWWWWWWWWWWWWk...",
+    16:"....kkWWWWWWWwWWWWWWWWkk....",
+    17:"......kkkWWWWwWWWWWkkk......",
+    18:".........kWWWwWWWWk.........",
+    19:".........kWWWwWWWwk.........",
+    20:".........kWWWwWWWwk.........",
+    21:".........kWWwwWWWwk.........",
+    22:"........kWWWwwWWWWwk........",
+    23:"........kWWWwwWWWWwk........",
+    24:"........kWWwWwWWwWwk........",
+    25:".......kWWWwWwWWwWWwk.......",
+    26:".......kWWWwWwWWwWWwk.......",
+    27:".......kWWwWWwWWWwWwdk......",
+    28:"......kWWWwWWwWWWwWWdk......",
+    29:"......kWgWwWWwWWWwgWdk......" },
+
+  /* ----- machines, and the last thing on the road ----- */
+  /* vents where the eye was, and a service hatch in its back */
+  sentry:{
+    5:".......kCCCCCCCck.....",
+    6:".......kCCckckCck.....",
+    7:".......kCCCCCCCck.....",
+    11:"kkmkkkRRkkkkkkkRRrkk..",
+    12:"MmCCCkRRkdddddkRRrkCk.",
+    13:"kkkkckRRkkkkkkkRRrkCk." },
+  /* a riveted plate where the lens was */
+  tideSentry:{
+    5:".....kBBBkbbbbbkBBBbk.....",
+    6:".....kBBkbbbbbbbkBBbk.....",
+    7:"w....kBBkbbYbbbbkBvbk.....",
+    8:"kwkkkkBBkbbbbbbbkvBbk.....",
+    9:".kwCCCBBBkbbbbbkBBvbk....." },
+  /* a helm with no visor, and a tank on its back where the crest was */
+  tideWarden:{
+    4:"..kCk....kBBBBBBBBBBBBk...........",
+    5:"..kCk...kBBBBBBbBBBBBBbk..........",
+    6:"..kCk...kBBBBBBbBBBBBBbk..........",
+    7:"..kCk...kBBBBBBbBBBBBbbk..........",
+    8:"..kCk...kBBBBBBBBBBBBBbk..........",
+    14:"..kCkBBBkBBYBkkkkkkBBBbkBBBbk.....",
+    15:"..kCkBBbkBBBBkDDDDkBBBbkvBBbk.....",
+    16:"..kCkBBbkBBBBkDvDDkBBBbkBvBbk.....",
+    17:"..kCkBbk.kBBBkDDDDkBBbk.kvBbk.....",
+    18:".kkCkkkk.kBBBkkkkkkBBbk.kBvbk....." },
+  /* no eyes, and the furnace seen only as a glow through one vent in its back */
+  forgeHulk:{
+    6:"...........kCCCCCCk...kCck......",
+    7:"...........kCCccCCk...kDDk......",
+    8:"...........kCCCCcck...kCck......",
+    12:"....kRRRkRRRRRRRRRRRRRRkRRRrk...",
+    13:"...kRRRrkRRRkkkkkkkRRRRkRRRrk...",
+    14:"...kRRrk.kRRkdddddkRRrk.kRRrk...",
+    15:"...kRRrk.kRRkfFfFfkRRrk.kRRrk...",
+    16:"...kRRrk.kRRkdddddkRRrk.kRRrk...",
+    17:"...kRRrk.kRRkkkkkkkRRRk.kRRrk..." },
+  /* the blind back of the lantern, and the other half of the sky */
+  unlit:{
+    5:".........kbbbbbbbbk.........",
+    6:".........kbbkbbbbbk.........",
+    7:".........kbbkbbbbbk.........",
+    8:".........kbbbbbbbbk.........",
+    13:".....kDDDDDDDDDDDxDDDDk.....",
+    14:"....kDDDDDDxDDDDDDDDDDDk....",
+    16:"...kDDk.kDDDDDDxDDDk.kDDk...",
+    18:"..kDDk..kDDxDDDDDDDk..kDDk..",
+    20:".kDDDk..kDDDDDDDDxDk..kDDDk.",
+    22:".kDdk...kDDDDxDDDDDk...kdDk.",
+    24:"kdkdk...kDDDDDDDxDDk...kdkdk",
+    26:"........kDDxDDDDDDDk........",
+    28:".......kDDDDDDDxDDDDk.......",
+    30:"......kDDDDxDDDDDDDDDk......" }
+};
+/* The picture for an enemy. frame: 0 standing, 1 and 2 the two halves of a step. back: seen from behind. Each is baked once. */
+function enemySprite(def, frame = 0, back = false){
   const art = ENEMY_ART[def.art], wide = art.rows[0].length, high = art.rows.length;
   const foot = art.foot ?? high - 2;
-  return bake('enemy|' + def.art + frame, wide, high + 1, wide >> 1, foot + 1, 0, 0, () => {
-    sprite(art.rows, art.map, -(wide >> 1), -foot - (art.bob && frame === 1 ? 1 : 0));
+  const backRows = back && ENEMY_BACK_ROWS[def.art];
+  const rows = backRows ? art.rows.map((row, n) => backRows[n] || row) : art.rows;
+  return bake('enemy|' + def.art + frame + (backRows ? 'back' : ''), wide, high + 1, wide >> 1, foot + 1, 0, 0, () => {
+    sprite(rows, art.map, -(wide >> 1), -foot - (art.bob && frame === 1 ? 1 : 0));
     if (art.legs && frame){ const [x, legWide, top, bottom] = art.legs[frame - 1]; liftLeg(x, legWide, top + 1, bottom + 1); }     // + 1: the picture sits one row down, leaving room to bob
   });
 }

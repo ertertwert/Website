@@ -3,9 +3,9 @@
    and buttons. */
 
 /* Pointer position in game pixels, plus what happened this frame. */
-/* The mouse wheel swaps between the normal view and one step out, in places and on the world map. */
+/* The mouse wheel swaps between the normal view and one step out, on the world map only. */
 const ZOOM_OUT = .625;                       // how big things are drawn when zoomed out (1 = normal)
-const Camera = { zoomOut:false };            // is the view inside a place zoomed out right now?
+const Camera = { zoomOut:false };            // no longer used: places do not zoom
 const Input = { x:-1, y:-1, down:false, click:false, rightClick:false, doubleClick:false, keys:[], wheel:0, blocked:false, cursor:'default' };
 /* WASD and the arrow keys both slide the view: on the world map, in a place and in a fight. */
 const PAN_KEYS = { a:[-1,0], arrowleft:[-1,0], d:[1,0], arrowright:[1,0], w:[0,-1], arrowup:[0,-1], s:[0,1], arrowdown:[0,1] };

@@ -9,16 +9,18 @@
    Every number in this file is a (guess). */
 
 const PIT_BOUTS = [
-  { foes:'hh',  purse:60,   name:'TWO ASH HOUNDS, STARVED FOR THE OCCASION' },
-  { foes:'vg',  purse:120,  name:'A PAIR OF REAVERS WHO OWE ME MONEY' },
-  { foes:'uuk', purse:220,  name:'TWO RUST HOUNDS AND A GLASS STALKER. DO NOT ASK HOW I CAUGHT IT' },
-  { foes:'aav', purse:350,  name:'THE HOLD BROTHERS. THREE OF THEM. TWO ARE BIG' },
-  { foes:'jji', purse:550,  name:'THINGS FROM THE BARRENS. THE CROWD LOVES A FIRE' },
-  { foes:'9a',  purse:1000, name:'THE ANVIL. MY CHAMPION, UNBEATEN IN NINE YEARS, AND HER SECOND' }
+  { foes:'hhhy',  purse:60,   name:'A PACK OF HOUNDS, STARVED FOR THE OCCASION' },
+  { foes:'vgvg',  purse:120,  name:'FOUR REAVERS WHO OWE ME MONEY' },
+  { foes:'uukk',  purse:220,  name:'RUST HOUNDS AND GLASS STALKERS. DO NOT ASK HOW I CAUGHT THEM' },
+  { foes:'aavgg', purse:350,  name:'THE HOLD BROTHERS. FIVE OF THEM. TWO ARE BIG' },
+  { foes:'jjiij', purse:550,  name:'THINGS FROM THE BARRENS. THE CROWD LOVES A FIRE' },
+  { foes:'9aag',  purse:1000, name:'THE ANVIL. MY CHAMPION, UNBEATEN IN NINE YEARS, AND HER SECONDS' }
 ];
+const PIT_HP = 1.6, PIT_DMG = 1.25, PIT_SKILL = 10;          // how much tougher pit fighters are than the same thing in the wild
+const PIT_LEVEL = 5, PIT_HP_PER_LEVEL = .05, PIT_DMG_PER_LEVEL = .03;      // and how much more for each hero level above 5
 const PIT_STAKE = purse => Math.round(purse / 4);          // what you put down to fight
-const PIT_SHOW = { foes:['aaj', 'jjk', 'uuaa', 'iij'], purse:200 };      // exhibition bouts, once you are champion
-ENEMIES.pitChampion = { ...ENEMIES.reaverBrute, name:'THE ANVIL', hp:320, xp:900, boss:true, evasion:ENEMIES.reaverBrute.evasion + 6,
+const PIT_SHOW = { foes:['aajjg', 'jjkki', 'uuaaj', 'iijja'], purse:200 };      // exhibition bouts, once you are champion
+ENEMIES.pitChampion = { ...ENEMIES.reaverBrute, name:'THE ANVIL', hp:480, xp:900, boss:true, evasion:ENEMIES.reaverBrute.evasion + 6,
   dies:'GOES DOWN ON ONE KNEE, THEN THE OTHER, AND SALUTES YOU ON THE WAY.',
   attack:{ ...ENEMIES.reaverBrute.attack, name:'THE ANVIL\'S HAMMER', skill:ENEMIES.reaverBrute.attack.skill + 20, dmg:ENEMIES.reaverBrute.attack.dmg.map(n => n * 2) } };
 HEADS.pitMask = { name:"THE CHAMPION'S MASK", physical:3, burn:2, evasion:4, ward:10, weight:1, look:'helm', icon:'helm', about:'BEATEN IRON WITH NINE NOTCHES IN THE BROW, AND NOW A TENTH.' };
@@ -55,6 +57,14 @@ function enterPit(bout){
     foes:{ ...ENEMY_CODES, 9:'pitChampion' },
     intro:'THE GATE DROPS BEHIND YOU. THE WHOLE TOWN IS ON THE WALL, AND HALF OF IT HAS BET AGAINST YOU.' };
   world = newWorld(Game.hero, area, Game.clock);
+  /* Brakka feeds her fighters well: everything in the pit is tougher than its kind in the wild, and tougher
+     still against a seasoned hero, so the pit never becomes easy money. */
+  const over = Math.max(0, Game.hero.level - PIT_LEVEL), hp = PIT_HP + over * PIT_HP_PER_LEVEL, dmg = PIT_DMG + over * PIT_DMG_PER_LEVEL;
+  for (const e of world.enemies){
+    e.hp = e.maxHp = Math.round(e.maxHp * hp);
+    e.dmg = e.dmg.map(n => Math.round(n * dmg));
+    e.skill += PIT_SKILL;
+  }
   App.screen = 'play';
 }
 /* Called when a fight in the pit is won (see the end of this file). */

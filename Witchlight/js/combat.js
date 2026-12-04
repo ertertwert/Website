@@ -66,8 +66,9 @@ function floater(world, actor, text, colour){ world.floaters.push({ x:actor.x, y
 /* Evasion right now: base plus the bonus for AP left unspent last turn. */
 const evasionOf = actor => actor.evasion + actor.guard;
 function face(actor, target){
-  const dx = (target.i - actor.i) - (target.j - actor.j);
+  const dx = (target.i - actor.i) - (target.j - actor.j), dy = (target.i - actor.i) + (target.j - actor.j);
   if (dx) actor.facing = dx > 0 ? 1 : -1;
+  if (dy) actor.back = dy < 0;          // the target is further up the screen: we see the actor's back (art.js draws it for people)
 }
 
 /* ---------- walking ---------- */

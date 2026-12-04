@@ -42,6 +42,13 @@ ENEMY_ART.sounder = { map:{k:'k',Y:'b3',y:'b2',d:'b1',M:'m3',W:'w',C:'c3',c:'c2'
 "kck.....................kck.",
 "kck.....................kck.",
 "kk.......................kk."]};
+/* a hatch and its wheel where the porthole was */
+ENEMY_BACK_ROWS.sounder = {
+    6:".....kYYYYkddddddkYyyyk.....",
+    7:".....kYYYkddYddYddkyyyk.....",
+    8:".....kYYYkdddYYdddkyyyk.....",
+    9:".....kYYYkddYddYddkyydk.....",
+    10:".....kYYYYkddddddkyyydk....." };
 Object.assign(WEAPONS, {
   fathom:{weight:5, icon:'rifle', name:'FATHOM', skill:'guns', ap:4, dmg:[28,42], type:'physical', acc:30, range:12, mag:4, ammo:'rounds', crit:12, look:'rifle'}
 });

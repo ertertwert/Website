@@ -326,6 +326,99 @@ falseKeeper:{ map:{k:'k',Y:'b3',y:'b2',F:'h3',f:'h2',W:'w',R:'c4',r:'c3',d:'c2',
 ".........................."]}
 });
 
+/* The shore's people, beasts and machines seen from behind: the rows that change, by row number. See ENEMY_BACK_ROWS in beasts.js. */
+Object.assign(ENEMY_BACK_ROWS, {
+  /* the long back flap of the oilskin hat, hair under it, and the coat's one straight seam */
+  wrecker:{
+    5:"kLk....kOOOOOOkkkkk...",
+    6:"kLk....kOOOOOok.......",
+    7:"kLk....kBBBBBBk.......",
+    8:"kLk.....kssSSk........",
+    15:"kLk...kOOOoOOOOkssk...",
+    16:"kLk...kOOOoOOOOkkk....",
+    17:"kLk...kOOOoOOOOok.....",
+    18:".k....kOOOoOOOOok.....",
+    19:"......kOOOoOOOOok.....",
+    20:"......kOOOoOOOOok.....",
+    21:"......kOOOoOOOOok.....",
+    22:"......kkkkkkkkkkk....." },
+  /* grey hair, and the strap of the eye patch across it */
+  wreckerShot:{
+    3:"..........kHHHHHHHk.....",
+    4:"..........kpppppppk.....",
+    5:"..........kHHHHHHsk.....",
+    6:"..........ksHHHHSk......" },
+  /* no face, only more weed */
+  drowned:{
+    3:".......kGGWGGGGk......",
+    4:".......kGWWGGWGk......",
+    5:".......kGWGGGWgk......",
+    6:".......kWGGGGGgk......",
+    7:".......kWGGGggk......." },
+  /* white hair all the way down her back, over the shell mail */
+  coveQueen:{
+    5:".kCk...kWWWWWWWWWWk.......",
+    6:".kCk...kWWWwWWwWWWk.......",
+    7:".kCk...kWWwWWWWwWWk.......",
+    8:".kCk...kWWWwWWwWWWk.......",
+    9:".kCk..kkWWWWwWWWWWkk......",
+    10:".kCk.kAAkWWwWWWwWkAAk.....",
+    11:".kCkkAAAkWWWwWWWWkAAAk....",
+    12:".kCkAAkkkWwWWWWwWkkAAk....",
+    13:".kLsskk.kWWwWWWWWk.kAAk...",
+    14:".kCk....kwWAWWAWwk.kAAk...",
+    15:".kCk....kwAwAAwAwk.kssk..." },
+  /* the backs of the eye stalks, and the mouth shut under the head */
+  marshLurker:{
+    1:".kVVkVVk...k..k..k..........",
+    2:".kVkkVkkkkkfkkfkkfkkk.......",
+    5:"kVVVVVVVVvvVVVVVVVVVVVVVVkk.",
+    6:"kVvvvvvVVVVVVVVVVVvVVVVvvvVk",
+    7:".kkkkkkvVVVVVVVVVVVVVvvvkkk.",
+    8:"......kvvVVVvvvvvVVVvvkk....",
+    9:".......kvVkkkkkkkvVVk......." },
+  /* no eyes, a stripe down the thorax */
+  lanternMoth:{
+    5:"kWWWwWWWkDDDDkWWWwWWWk",
+    6:".kWWWwWWkDwwDkWWwWWWk." },
+  /* the lens is on the far side */
+  drone:{
+    8:"...kykMMmmmmmmkykk..",
+    9:"...kykMmmmmmmmkyyk..",
+    10:"...kykMmmmmmmmkykk.." },
+  /* the eye stalks from behind */
+  shellback:{
+    5:".kSk.kSkSSSSSSSSSSSSSSSSSSSSsSSSSk.." },
+  /* a plain back plate where the lens was */
+  foreman:{
+    15:".fFf...kCCCCkCCCCCCkCCCCk...fFf.",
+    16:".kFk..kCckkkkCccccCkkkkcCk..kFk." },
+  /* the lantern from behind, the wrong light leaking round its door, and the mantle with no stole */
+  falseKeeper:{
+    5:"..kLk....kYYYYYYYYk.......",
+    6:"..kLk....kYYyffyYYk.......",
+    7:"..kLk....kYYyffyYYk.......",
+    8:"..kLk....kYYYYYYYYk.......",
+    13:"..kLkkRRRRyyyyyyyyRRRRk...",
+    14:"..kLsRRRkRRRRRRRRRRkRRRk..",
+    15:"..kLkkkk.kRRRRRRRRk.kRRk..",
+    16:"..kLk....kRRRrRRRRk.kRRk..",
+    17:"..kLk....kRRRrRRRrk.kRrk..",
+    18:"..kLk....kRRRrRRRrk.kssk..",
+    19:"..kLk....kRRRrRRRrk..kk...",
+    20:"..kLk....kRRrrRRRrk.......",
+    21:"..kLk...kRRRrrRRRRrk......",
+    22:"..kLk...kRRRrrRRRRrk......",
+    23:"..kLk...kRRrRrRRrRrk......",
+    24:"..kLk..kRRRrRrRRrRRrk.....",
+    25:"..kLk..kRRRrRrRRrRRrk.....",
+    26:"..kLk..kRRrRRrRRRrRrdk....",
+    27:"..kLk.kRRRrRRrRRRrRRdk....",
+    28:"..kLk.kRRRrRRrRRRrRRdk....",
+    29:"..kkk.kRrRrRRrRRRrRrdk....",
+    30:"......krkrkrRrRRrkrkrk...." }
+});
+
 /* ---------- 2. gear ---------- */
 Object.assign(WEAPONS, {
   gaffHook:  {weight:3, icon:'hatchet', name:"WRECKER'S GAFF", skill:'melee', ap:3, dmg:[15,24], type:'physical', acc:20, range:1, crit:8, look:'club'},
