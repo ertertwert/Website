@@ -97,7 +97,7 @@ function restParty(share){
    newer step simply takes over from an older one (moveId tells them apart). */
 function allyStep(a, t){
   const id = ++a.moveId, fx = a.x, fy = a.y;
-  face(a, t); a.i = t.i; a.j = t.j; a.moving = true;
+  face(a, t); a.sideways = t.i - a.i !== t.j - a.j; a.i = t.i; a.j = t.j; a.moving = true;
   return tween(WALK_MS * .8, k => {
     if (a.moveId !== id) return;
     a.x = fx + (t.i - fx) * k; a.y = fy + (t.j - fy) * k;

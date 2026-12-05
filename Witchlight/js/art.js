@@ -284,6 +284,125 @@ function heroSprite(look, frame = 0, back = false, arm = ''){
     if (arm){ const x = arm === 'free' ? 4 : -6; c.clearRect(x, -12, 3, 4); px(arm === 'free' ? 4 : -5, -12, 'k'); px(arm === 'free' ? 5 : -4, -12, 'k'); }
   });
 }
+/* ---------- the same person from the side, for walking ----------
+   Standing still, people face you or show their back. Walking, they are drawn in profile, facing left
+   (the picture is flipped to walk right). It is built like the front view: a body, then headgear and weapon
+   layers on the same 20 x 29 grid. Armour is simpler here: it only recolours the body (HERO_SIDE_ARMOUR). */
+const HERO_SIDE_BODY = [
+"....................","....................","....................",
+".........kkkkk......",
+"........kHHHHHk.....",
+".......kHHHHHHHk....",
+".......kssHHHHHk....",
+".......kesshHHhk....",
+"......kssssHhhk.....",
+"........ksssSk......",
+"........kTTTTTk.....",
+".......kTpTTTTTk....",
+".......kTpkttkTk....",
+".......kTTkttkTk....",
+".......kTTkttkTk....",
+".......kTTkttkTk....",
+".......kTTksskTk....",
+"........kwwkkwwk...."];
+/* rows 18 to 28: the legs passing each other, and the legs at full stride */
+const HERO_SIDE_LEGS = [[
+"........kUUUUUk.....",
+"........kUUUUuk.....",
+".........kUUuk......",
+".........kUUuk......",
+".........kLLlk......",
+".........kLLlk......",
+".........kLLlk......",
+".........kLLlk......",
+".........kBBk.......",
+".......kBBBBk.......",
+".......kkkkkk......."], [
+"........kUUUUUk.....",
+"........kUUUUUk.....",
+".......kUUUkuuk.....",
+".......kUUkkuuk.....",
+"......kLLk..kllk....",
+"......kLLk..kllk....",
+".....kLLk....kllk...",
+".....kLLk....kllk...",
+".....kBBk....kBBk...",
+"....kBBBk...kBBBk...",
+"....kkkkk...kkkkk..."]];
+/* T, t: chest and sleeve. p: a strap or trim. w: belt. U, u: thighs. L, l: shins. B: boots. */
+const HERO_SIDE_ARMOUR = {
+  clothes: { T:'c3', t:'c2', p:'c3', w:'b1', U:'l2', u:'l1', L:'l2', l:'l1', B:'u3' },
+  leathers:{ T:'l3', t:'l2', p:'b2', w:'b3', U:'l2', u:'l1', L:'l2', l:'l1', B:'l1' },
+  plate:   { T:'c4', t:'c3', p:'c4', w:'b1', U:'l2', u:'l1', L:'c4', l:'c3', B:'c2' },      // greaves
+  coat:    { T:'h2', t:'h1', p:'m2', w:'w',  U:'h2', u:'h1', L:'l2', l:'l1', B:'u3' }       // the skirt of the coat covers the thighs
+};
+const HERO_SIDE_HEAD = {
+  none:   { y:0, rows:[], map:{} },
+  hood:   { y:2, map:{k:'k',H:'l2',h:'l1'}, rows:[
+".........kkkkk......",
+".......kkHHHHHk.....",
+"......kHHHHHHHHk....",
+"......kHHhHHHHHk....",
+".......k..hHHHHk....",
+".......k..hHHHHk....",
+"..........hHHHHk....",
+"...........hhhk....."]},
+  hat:    { y:1, map:{k:'k',A:'l3',a:'l2',b:'b2'}, rows:[
+".........kkkkk......",
+"........kAAAAak.....",
+"........kAAAAak.....",
+"........kbbbbbk.....",
+"....kkkkAAAAAAakkk..",
+"....kAAAAAAAAAAAak..",
+".....kk........kk..."]},
+  helm:   { y:2, map:{k:'k',M:'c4',m:'c3',d:'c2'}, rows:[
+".........kkkkk......",
+"........kMMMMMk.....",
+".......kMMMMMMmk....",
+".......kMMMMMmmk....",
+".......kkkMMmmmk....",
+"..........kmmmdk....",
+"..........kmmdk....."]},
+  goggles:{ y:7, map:{k:'k',b:'b2',g:'m2',G:'m3'}, rows:[
+".......kGgbbbbbk...."]}
+};
+/* carried low in the near hand, pointing the way they walk */
+const HERO_SIDE_WEAPON = {
+  none:    { y:0, rows:[], map:{} },
+  knife:   { y:15, map:{k:'k',w:'w',c:'c4',b:'b1'}, rows:[
+".......kkkk.........",
+"......kwwcb.........",
+".......kkkk........."]},
+  club:    { y:13, map:{k:'k',C:'c3',c:'c2',L:'l3'}, rows:[
+"......kkk...........",
+".....kcCCk..........",
+".....kcCCk..........",
+"......kkLLL.........",
+"........kkk........."]},
+  revolver:{ y:15, map:{k:'k',C:'c4',c:'c2',L:'l3'}, rows:[
+".......kkkk.........",
+"......kCCCc.........",
+".......kkkLk........"]},
+  arc:     { y:14, map:{k:'k',C:'c4',c:'c2',L:'b2',m:'m2',M:'m3'}, rows:[
+"........m.m.........",
+".......kkmkk........",
+".....MmCCCc.........",
+".......kkkLk........"]},
+  rifle:   { y:15, map:{k:'k',C:'c4',c:'c2',L:'l3'}, rows:[
+"..kkkkkkkk..........",
+".kCCCCCCCc...LLLk...",
+"..kkkkkk............"]}
+};
+/* frame: 1 is full stride, anything else the legs passing (one pixel lower, which gives the walk its bob). */
+function heroSideSprite(look, frame = 0){
+  const key = 'heroSide|' + [look.armour, look.head, look.weapon, look.skin, look.hair, frame, look.tone || ''].join(',');
+  return bake(key, 22, 30, 11, 27, 0, 0, () => {
+    const skin = look.tone || SKIN_TONES[look.skin], hair = HAIR_COLOURS[look.hair], stride = frame === 1;
+    const map = { k:'k', H:hair[0], h:hair[1], s:skin[0], S:skin[1], e:'k', ...(HERO_SIDE_ARMOUR[look.armour] || HERO_SIDE_ARMOUR.clothes) };
+    sprite([...HERO_SIDE_BODY, ...HERO_SIDE_LEGS[stride ? 1 : 0]], map, -11, -27);
+    for (const layer of [HERO_SIDE_HEAD[look.head], HERO_SIDE_WEAPON[look.weapon]]) if (layer) sprite(layer.rows, layer.map, -11, -27 + layer.y);
+  });
+}
 function lookOf(ch){
   return { armour: ch.armour.look, head: ch.head.look, weapon: ch.weapons[ch.active].def.look, skin: ch.skin, hair: ch.hair };
 }

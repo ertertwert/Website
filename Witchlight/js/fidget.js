@@ -57,6 +57,8 @@ function fidgetSounds(f, was){
 /* The picture for the hero, a companion or a townsperson, fidget and all. */
 function personSprite(a){
   if (isBeast(a)) return beastSprite(a);          // hound.js
+  if (a.walkFrame && a.sideways) return heroSideSprite(fidgetLook(a), a.walkFrame);          // art.js: walking across the screen is seen from the side
+  if (a.walkFrame) return heroSprite(fidgetLook(a), a.walkFrame, a.back);                    // straight up or down the screen: the front or the back, as when standing
   const f = a.fidget, look = fidgetLook(a);
   let frame = a.kind === 'npc' ? 0 : a.walkFrame || 0, shown = look;
   let arm = '';                                                                                    // the forearm that drawFidget() will draw moving

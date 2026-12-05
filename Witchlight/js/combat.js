@@ -77,6 +77,7 @@ async function stepTo(actor, t){
   face(actor, t);
   if (actor.kind === 'hero') playSound('step');
   const fi = actor.i, fj = actor.j;
+  actor.sideways = t.i - fi !== t.j - fj;             // false when the step goes straight up or down the screen: those keep the front and back views (fidget.js)
   actor.i = t.i; actor.j = t.j;                       // claim the tile at once
   /* One tile is one full step: first one leg, then the other. */
   await tween(actor.kind === 'hero' ? WALK_MS : WALK_MS * .8, k => {
