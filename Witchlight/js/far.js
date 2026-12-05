@@ -258,7 +258,7 @@ choir3:{ id:'choir3', name:'THE GLASS CHOIR', floor:'THE DEEP CHOIR', stairs:{ '
   }},
 
 /* ---------- the Still Green: where the road ends ---------- */
-green:{ id:'green', name:'THE STILL GREEN', town:true,
+green:{ id:'green', name:'THE STILL GREEN', town:true, calm:true,          // calm: no ash falls here (play.js)
   intro:'GRASS. REAL GRASS, WET AT THE ROOTS. AND IN THE MIDDLE OF IT THE LAMP FROM YOUR DREAM, TALLER THAN A TREE, ITS LIGHT GUTTERING LIKE A TIRED BREATH.',
   ground:[
 "gggggggggggggg",

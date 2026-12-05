@@ -36,7 +36,7 @@ Screens.play = function(dt){
   c.translate(VIEW_CX, VIEW_CY); c.scale(z, z); c.translate(-VIEW_CX, -VIEW_CY);
   drawWorld(w, ox, oy, hover);
   c.restore();
-  if (isOutdoors(w.area)) drawWeather();           // weather.js: the sky you walked in under
+  if (isOutdoors(w.area) && !w.area.calm) drawWeather();           // weather.js: the sky you walked in under
   drawFloaters(w, ox, oy, z);                      // damage numbers stay full size so they can be read
   drawHud(w);
   drawTopBar(w, hover);
